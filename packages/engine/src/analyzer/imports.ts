@@ -46,9 +46,12 @@ export class ImportResolver implements ImportIndex {
     this.packageDirs = new Map(
       [...(options.packageDirs ?? new Map<string, string>())].sort(([a], [b]) => compareOrdinal(a, b)),
     );
+    // Pushed in place: the full listing of a large repository can hold thousands of "index.ts".
     for (const p of this.known) {
       const b = basename(p);
-      this.byBase.set(b, [...(this.byBase.get(b) ?? []), p]);
+      const list = this.byBase.get(b);
+      if (list) list.push(p);
+      else this.byBase.set(b, [p]);
     }
   }
 

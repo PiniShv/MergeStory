@@ -27,6 +27,7 @@ import { rankKeyHunks } from './hunks.ts';
 import { ImportResolver, importLang, loadResolverOptions } from './imports.ts';
 import { hasImports, hasSymbols } from './languages/index.ts';
 import type { ImportLang } from './languages/types.ts';
+import { buildNeighbours } from './neighbours.ts';
 import { buildRelationships } from './relationships.ts';
 import { detectRisks, type IdentifiedSymbol } from './risks.ts';
 import { detectRole, ROLE_WEIGHT } from './roles.ts';
@@ -338,14 +339,14 @@ export async function analyze(
   const { identified, symbols } = pickSymbols(contents);
   ctx.signal.throwIfAborted();
 
-  const knownPaths = new Set<string>();
-  for (const s of states) if (s.file.status !== 'deleted') knownPaths.add(s.file.path);
+  const headFiles = new Set<string>(changeSet.repoContext.paths);
+  for (const s of states) if (s.file.status !== 'deleted') headFiles.add(s.file.path);
+  const knownPaths = new Set<string>(headFiles);
   for (const entry of changeSet.repoContext.tree) knownPaths.add(trimTrailingSlashes(entry));
-  const relationships = buildRelationships({
-    files: contents.map(({ state, head }) => ({ file: state.file, role: state.role, head })),
-    grouping,
-    resolver: new ImportResolver({ knownPaths, ...resolverOptions }),
-  });
+  const resolver = new ImportResolver({ knownPaths, ...resolverOptions });
+  const importing = contents.map(({ state, head }) => ({ file: state.file, role: state.role, head }));
+  const relationships = buildRelationships({ files: importing, grouping, resolver });
+  const neighbours = buildNeighbours({ files: importing, grouping, resolver, headFiles });
   ctx.signal.throwIfAborted();
 
   const { meaningfulLines, size, suggestedDurationSec } = pacing(states, grouping);
@@ -382,6 +383,7 @@ export async function analyze(
     inputs,
     hiddenFileIds: new Set(states.filter((s) => s.hidden).map((s) => s.file.id)),
     components: grouping.components,
+    neighbours,
     symbols,
     risks: riskResult.risks,
     dependencies,
@@ -402,6 +404,7 @@ export async function analyze(
     files: fileInsights,
     components: grouping.components,
     relationships,
+    neighbours,
     symbols,
     keyHunks,
     risks: riskResult.risks,

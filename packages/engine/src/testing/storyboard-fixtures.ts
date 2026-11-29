@@ -312,6 +312,7 @@ export function buildFixture(spec: FixtureSpec): Fixture {
       treeTruncated: false,
       readmeExcerpt: spec.readme ?? null,
       manifests: [],
+      paths: files.filter((f) => f.status !== 'deleted').map((f) => f.path),
     },
   };
 
@@ -415,6 +416,7 @@ export function buildFixture(spec: FixtureSpec): Fixture {
     files: insights,
     components,
     relationships,
+    neighbours: [],
     symbols,
     keyHunks,
     risks,

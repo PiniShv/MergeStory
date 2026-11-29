@@ -473,6 +473,26 @@ function relationshipsSection(c: Ctx, l: Limits): string[] {
   return out;
 }
 
+function neighboursSection(c: Ctx, l: Limits): string[] {
+  const list = c.analysis.neighbours;
+  if (list.length === 0) return [];
+  const name = new Map(c.analysis.components.map((m) => [m.id, m.name]));
+  const out = [
+    '## Neighbours',
+    '',
+    'Unchanged code that the changed code imports, one step away. Each one is a folder at head; the file after each component holds the import.',
+    '',
+  ];
+  for (const n of list.slice(0, l.relationships)) {
+    const users = n.usedBy
+      .map((u) => `${u.componentId} ${c.mask.text(name.get(u.componentId) ?? '')} (${u.fileId})`)
+      .join(', ');
+    out.push(`- ${n.id} ${c.mask.text(n.name)} (${c.mask.text(n.path)}, ${n.kind}): imported by ${users}`);
+  }
+  if (list.length > l.relationships) out.push(`- ... ${list.length - l.relationships} more neighbours`);
+  return out;
+}
+
 function risksSection(c: Ctx, l: Limits): string[] {
   const list = c.analysis.risks;
   if (list.length === 0) return [];
@@ -630,6 +650,7 @@ const KIND_LABELS: [EvidenceKind[], string][] = [
   [['hunk'], 'Hunks'],
   [['symbol'], 'Symbols'],
   [['component'], 'Components'],
+  [['neighbour'], 'Neighbours'],
   [['risk'], 'Risks'],
   [['dependency'], 'Dependencies'],
   [['screenshot', 'recording', 'log', 'repo'], 'Other'],
@@ -701,6 +722,7 @@ export function buildEvidencePack(
       filesSection(c, l),
       symbolsSection(c, l),
       relationshipsSection(c, l),
+      neighboursSection(c, l),
       risksSection(c, l),
       dependenciesSection(c),
     ]),

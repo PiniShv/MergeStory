@@ -403,6 +403,191 @@ describe('analyze: components, relationships and signals', () => {
   });
 });
 
+describe('analyze: neighbours', () => {
+  const importing = (specs: string[]) =>
+    `${specs.map((spec, i) => `import { x${i} } from '${spec}';`).join('\n')}\nexport const routes = 1;\n`;
+  const ONE = 'export const x0 = 1;\n';
+
+  it('lists the unchanged folders that the changed code imports, with the file that shows each import', async () => {
+    const { analysis } = await run(
+      [
+        {
+          path: 'src/api/routes.ts',
+          base: null,
+          head: importing(['../db/orders', '../db/pool', '../auth/session']),
+        },
+      ],
+      { unchanged: { 'src/db/orders.ts': ONE, 'src/db/pool.ts': ONE, 'src/auth/session.ts': ONE } },
+    );
+    const usedBy = [{ componentId: 'M1', fileId: 'F1' }];
+    expect(analysis.neighbours).toEqual([
+      { id: 'N1', name: 'auth', path: 'src/auth', kind: 'module', usedBy },
+      { id: 'N2', name: 'db', path: 'src/db', kind: 'data', usedBy },
+    ]);
+    expect(analysis.evidence.find((e) => e.id === 'N2')).toEqual({
+      id: 'N2',
+      kind: 'neighbour',
+      label: 'db (src/db, unchanged)',
+      ref: null,
+      url: 'https://github.com/example/weather/tree/f6e5d4c3b2a1908172635445362718091a2b3c4d/src/db',
+    });
+  });
+
+  it('keeps a folder that a changed component owns as a relationship, never as a neighbour', async () => {
+    const { analysis } = await run(
+      [
+        { path: 'src/api/routes.ts', base: null, head: importing(['../billing/rates']) },
+        { path: 'src/billing/invoice.ts', base: null, head: 'export const invoice = 1;\n' },
+      ],
+      { unchanged: { 'src/billing/rates.ts': ONE } },
+    );
+    const name = (id: string) => analysis.components.find((m) => m.id === id)?.name;
+    expect(analysis.relationships.map((r) => `${name(r.from)}>${name(r.to)}`)).toEqual(['api>billing']);
+    expect(analysis.neighbours).toEqual([]);
+  });
+
+  it('never counts tests, docs, excluded paths, the root, a path that does not exist, or what a test imports', async () => {
+    const { analysis } = await run(
+      [
+        {
+          path: 'src/api/routes.ts',
+          base: null,
+          head: importing([
+            '../../tests/helpers',
+            '../../docs/examples',
+            '../secret/keys',
+            '../../config',
+            '../missing/thing',
+          ]),
+        },
+        { path: 'src/api/routes.test.ts', base: null, head: "import { f } from '../fixtures/data';\n" },
+      ],
+      {
+        unchanged: {
+          'tests/helpers.ts': ONE,
+          'docs/examples.ts': ONE,
+          'src/secret/keys.ts': ONE,
+          'config.ts': ONE,
+          'src/fixtures/data.ts': ONE,
+        },
+        excludePaths: ['src/secret/**'],
+      },
+    );
+    expect(analysis.neighbours).toEqual([]);
+  });
+
+  it('ranks by the components, then the files that import a folder, then by path in plain string order, and keeps eight', async () => {
+    const folders = ['shared', 'gamma', 'alpha', 'Beta', 'd1', 'd2', 'd3', 'd4', 'd5'];
+    const { analysis } = await run(
+      [
+        { path: 'src/api/routes.ts', base: null, head: importing(folders.map((f) => `../${f}/a`)) },
+        { path: 'src/api/admin.ts', base: null, head: importing(['../gamma/a']) },
+        { path: 'src/billing/pay.ts', base: null, head: importing(['../shared/a']) },
+      ],
+      { unchanged: Object.fromEntries(folders.map((f) => [`src/${f}/a.ts`, ONE])) },
+    );
+    // "Beta" before "alpha": a locale-aware order would put them the other way round on some machines.
+    expect(analysis.neighbours.map((n) => n.name)).toEqual([
+      'shared',
+      'gamma',
+      'Beta',
+      'alpha',
+      'd1',
+      'd2',
+      'd3',
+      'd4',
+    ]);
+    expect(analysis.neighbours.map((n) => n.id)).toEqual(['N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8']);
+    expect(analysis.neighbours[0]?.usedBy).toEqual([
+      { componentId: 'M1', fileId: 'F1' },
+      { componentId: 'M2', fileId: 'F3' },
+    ]);
+  });
+
+  it('finds the same neighbours whatever the order of the changed files, and cites the first file of each component', async () => {
+    const files: FixtureFile[] = [
+      { path: 'src/api/routes.ts', base: null, head: importing(['../db/orders', '../auth/session']) },
+      { path: 'src/api/admin.ts', base: null, head: importing(['../db/orders']) },
+      { path: 'src/billing/pay.ts', base: null, head: importing(['../db/orders']) },
+    ];
+    const unchanged = { 'src/db/orders.ts': ONE, 'src/auth/session.ts': ONE };
+    const view = ({ changeSet, analysis }: Awaited<ReturnType<typeof run>>) => {
+      const path = new Map(changeSet.files.map((f) => [f.id, f.path]));
+      const name = new Map(analysis.components.map((m) => [m.id, m.name]));
+      return analysis.neighbours.map((n) => ({
+        ...n,
+        usedBy: n.usedBy.map((u) => `${name.get(u.componentId)} ${path.get(u.fileId)}`),
+      }));
+    };
+    // File ids follow the order of the source, so the cited file is the first one in that order.
+    const forward = view(await run(files, { unchanged }));
+    expect(forward[0]?.usedBy).toEqual(['api src/api/routes.ts', 'billing src/billing/pay.ts']);
+    const backward = view(await run([...files].reverse(), { unchanged }));
+    expect(backward[0]?.usedBy).toEqual(['api src/api/admin.ts', 'billing src/billing/pay.ts']);
+    const components = (list: typeof forward) =>
+      list.map((n) => ({ ...n, usedBy: n.usedBy.map((u) => u.split(' ')[0]) }));
+    expect(components(backward)).toEqual(components(forward));
+  });
+
+  it('names a neighbour by its path when a changed component or another neighbour has the same short name', async () => {
+    const one = await run(
+      [
+        {
+          path: 'packages/api/src/client.ts',
+          base: null,
+          head: importing(['../../../services/api/handler']),
+        },
+      ],
+      { unchanged: { 'services/api/handler.ts': ONE } },
+    );
+    expect(one.analysis.components.map((m) => m.name)).toEqual(['api']);
+    expect(one.analysis.neighbours.map((n) => [n.name, n.path, n.kind])).toEqual([
+      ['services/api', 'services/api', 'api'],
+    ]);
+    const two = await run(
+      [
+        {
+          path: 'src/app/main.ts',
+          base: null,
+          head: importing(['../../packages/util/a', '../../services/util/b']),
+        },
+      ],
+      { unchanged: { 'packages/util/a.ts': ONE, 'services/util/b.ts': ONE } },
+    );
+    expect(two.analysis.neighbours.map((n) => n.name)).toEqual(['packages/util', 'services/util']);
+  });
+
+  it('finds Go packages by their folder and Python modules by their file', async () => {
+    const go = await run(
+      [
+        {
+          path: 'internal/server/server.go',
+          base: null,
+          head: 'package server\n\nimport (\n\t"example.com/weather/internal/store"\n\t"example.com/weather/internal/ghost"\n)\n',
+        },
+      ],
+      {
+        unchanged: {
+          'go.mod': 'module example.com/weather\n\ngo 1.22\n',
+          'internal/store/store.go': 'package store\n',
+        },
+      },
+    );
+    expect(go.analysis.neighbours.map((n) => n.path)).toEqual(['internal/store']);
+    const py = await run(
+      [
+        {
+          path: 'app/api/views.py',
+          base: null,
+          head: 'from app.services import forecast\nfrom app.missing import nothing\n',
+        },
+      ],
+      { unchanged: { 'app/services/forecast.py': 'x = 1\n' } },
+    );
+    expect(py.analysis.neighbours.map((n) => n.path)).toEqual(['app/services']);
+  });
+});
+
 describe('analyze: key hunks', () => {
   it('keeps at most 12 hunks ordered by score and skips trivial files', async () => {
     const files: FixtureFile[] = Array.from({ length: 16 }, (_, i) => ({

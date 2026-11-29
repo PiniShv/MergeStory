@@ -207,6 +207,23 @@ describe('ImportResolver', () => {
     ]);
   });
 
+  it('leaves a Java or PHP import unresolved when two files match it', () => {
+    const java = ['a/src/main/java/com/acme/util/Text.java', 'b/src/main/java/com/acme/util/Text.java'];
+    const importer = 'a/src/main/java/com/acme/App.java';
+    expect(resolve(java, importer, 'import com.acme.util.Text;\n')).toEqual([]);
+    expect(resolve(java.slice(1), importer, 'import com.acme.util.Text;\n')).toEqual([java[1]]);
+    expect(
+      resolve(['x/App/Util/Clock.php', 'y/App/Util/Clock.php'], 'app/C.php', 'use App\\Util\\Clock;\n'),
+    ).toEqual([]);
+  });
+
+  it('resolves a Rust crate of the workspace through its Cargo.toml', () => {
+    const known = ['crates/net-util/Cargo.toml', 'crates/net-util/src/client.rs', 'src/main.rs'];
+    expect(resolve(known, 'src/main.rs', 'use net_util::client::Client;\n')).toEqual([
+      'crates/net-util/src/client.rs',
+    ]);
+  });
+
   it('does not resolve a PHP namespace by the name of its class alone', () => {
     expect(resolve(['other/Util.php'], 'app/C.php', 'use App\\Other\\Util;\n')).toEqual([]);
     expect(resolve(['x/Single.php'], 'app/C.php', 'use Single;\n')).toEqual(['x/Single.php']);

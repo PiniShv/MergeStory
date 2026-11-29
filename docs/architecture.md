@@ -61,7 +61,7 @@ folder of `--out`), so every step can be inspected. The files are listed in
 | Stage | Module | Input | Output (run folder) |
 |---|---|---|---|
 | Source | `src/sources`, `src/github` | PR URL, or repo path + refs | `ChangeSet` + read-only `RepoReader` |
-| Analyze | `src/analyzer` | ChangeSet, file contents, caller context | `analysis.json` (roles, components, symbols, risks, evidence index) |
+| Analyze | `src/analyzer` | ChangeSet, file contents, caller context | `analysis.json` (roles, components, neighbours, symbols, risks, evidence index) |
 | Storyboard | `src/storyboard`, `src/llm` | Evidence pack | `storyboard.json` |
 | Validate | `src/storyboard/validate.ts` | Any storyboard | fixed storyboard + `grounding.json` |
 | Narrate | `src/narration` | Storyboard | `narration/*.wav`, `audio.wav`, `captions.vtt`, `captions.srt` |
@@ -142,7 +142,7 @@ stage asks `isProtectedFile` or `isShowable` and never matches a pattern itself.
 
 The analyzer gives every citable fact an id: `PR`, `TASK`, `NOTES`, `T1` (test result supplied by
 the caller), `IS1` (linked issue), `CM1` (commit), `F2` (file), `F2.H1` (diff hunk), `S3` (symbol),
-`M1` (component), `R1` (review risk), `D1` (dependency change), `SS1` (screenshot), `RC1` (screen
+`M1` (component), `N1` (unchanged code that the change imports), `R1` (review risk), `D1` (dependency change), `SS1` (screenshot), `RC1` (screen
 recording), `REPRO` and `REPRO.1` (the reproduction and its steps), `L1` (log) and `L1.120-140` (lines of a
 log), `REPO`.
 With several sources, every id that comes from a repository has the letter of its source in front (`A.F2`, `B.S3`, `A.PR`).
@@ -172,11 +172,11 @@ repository with a top folder for each source (a lone source is returned as it is
   analyzer (`paceOf`). The sums of the stats, the languages and the limits are joined. `ChangeSet.parts`
   keeps what each source looked like when it was loaded, with its own README excerpt. `pr` and the README
   excerpt of the joined change are `null`.
-- The evidence pack cuts some lists by position: key hunks, risks, components, relationships, symbols,
-  dependencies and architecture signals. So the joined lists are not the lists of the sources one after
+- The evidence pack cuts some lists by position: key hunks, risks, components, relationships, neighbours,
+  symbols, dependencies and architecture signals. So the joined lists are not the lists of the sources one after
   the other. Key hunks, risks and components are ordered across the sources with the comparison that the
   analyzer uses for one source (by score, by severity and category, by changed lines), relationships by the
-  number of their components, and equal items keep the order of the letters. Symbols, dependencies and
+  number of their components, and equal items keep the order of the letters. Neighbours, symbols, dependencies and
   architecture signals have no rank across sources: they are taken in turns, the first of each source, then
   the second of each. So a tight budget does not cut one repository before the other.
 - The evidence pack lists every source and writes the sections about the pull request, the issues, the
@@ -423,7 +423,7 @@ packages/engine/
                    secrets, run folder, storyboard facts, diff view, diagram metrics)
   src/sources/     local git and GitHub sources, diff parsing
   src/github/      GitHub REST client, PR URL parsing, comment and description updates
-  src/analyzer/    file roles, components, symbols, risks, evidence index, evidence pack;
+  src/analyzer/    file roles, components, neighbours, symbols, risks, evidence index, evidence pack;
                    languages/ holds the per-language support (imports, symbols, tests)
   src/llm/         Anthropic and OpenAI-compatible providers
   src/storyboard/  authoring guide, prompts, LLM generation, offline generator, validator

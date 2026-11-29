@@ -163,6 +163,7 @@ same input always gives the same ids.
 | `F2.H1`, ... | A hunk (a block of changed lines) in file `F2`. |
 | `S1`, ... | A changed symbol: a function, class, type or constant. |
 | `M1`, ... | A component: a group of files that belong together. |
+| `N1`, ... | Unchanged code that the change uses: a folder at head that a changed file imports, one step away from the change. Up to 8, the most imported first. `evidence.md` names the files whose imports show it. |
 | `R1`, ... | A review signal. These are questions for the reviewer found by pattern matching, not confirmed problems. |
 | `D1`, ... | A dependency change. |
 | `SS1`, ... | A screenshot you supplied with `--screenshot` or `--screenshots-dir`. |
