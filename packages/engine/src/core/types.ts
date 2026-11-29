@@ -136,8 +136,10 @@ export interface RepoContext {
   manifests: { path: string; excerpt: string }[];
   /**
    * Every file path at head that the source listed, without sensitive and excluded paths, in plain string
-   * order (the same on every machine). Only for resolving imports: it is never shown and never sent
-   * anywhere. Partial when the listing was cut short (`treeTruncated`).
+   * order. It is used to resolve imports. The list itself is never shown, but the folders of the
+   * neighbours found through it are shown in `evidence.md` and sent with the evidence pack. Partial when
+   * the source cut its listing short (`treeTruncated` is then true too). Empty after several sources are
+   * joined: each one resolved its imports before the join.
    */
   paths: string[];
 }

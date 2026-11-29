@@ -22,7 +22,7 @@ export function extractImports(path: string, content: string): ImportRef[] {
 }
 
 export interface ResolverOptions {
-  /** Every path known to exist at head: changed files plus the repository tree excerpt. */
+  /** Every file path at head that the source listed, plus the changed files. Files only, never folders. */
   knownPaths: Iterable<string>;
   /** Go modules: module path and the directory holding go.mod ("" for the repository root). */
   goModules?: { module: string; dir: string }[];

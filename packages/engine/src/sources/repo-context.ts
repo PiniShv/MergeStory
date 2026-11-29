@@ -1,6 +1,7 @@
 /**
- * Repository context: a short, capped picture of the repository at head (top of the tree,
- * README, manifests). The same code serves the local and the GitHub source.
+ * Repository context: a short, capped picture of the repository at head (top of the tree, README,
+ * manifests) for the reader, and the full list of its files for resolving imports. The same code serves
+ * the local and the GitHub source.
  */
 import { compareOrdinal } from '../core/text.ts';
 import type { RepoContext } from '../core/types.ts';

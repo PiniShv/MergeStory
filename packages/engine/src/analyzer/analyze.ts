@@ -4,7 +4,7 @@ import type { RunContext } from '../core/context.ts';
 import { languageInfo } from '../core/languages.ts';
 import { compileGlobs, isProtectedFile, isShowable } from '../core/path-policy.ts';
 import { extname } from '../core/posix.ts';
-import { compareOrdinal, trimTrailingSlashes } from '../core/text.ts';
+import { compareOrdinal } from '../core/text.ts';
 import type {
   Analysis,
   ChangedFile,
@@ -28,7 +28,7 @@ import { ImportResolver, importLang, loadResolverOptions } from './imports.ts';
 import { hasImports, hasSymbols } from './languages/index.ts';
 import type { ImportLang } from './languages/types.ts';
 import { buildNeighbours } from './neighbours.ts';
-import { buildRelationships } from './relationships.ts';
+import { buildRelationships, resolvedImports } from './relationships.ts';
 import { detectRisks, type IdentifiedSymbol } from './risks.ts';
 import { detectRole, ROLE_WEIGHT } from './roles.ts';
 import { architectureSignals } from './signals.ts';
@@ -329,6 +329,8 @@ export async function analyze(
     readContent(contentStates, files, ctx),
     readDependencies(states, files),
     loadResolverOptions({
+      // shortcut: package names come only from the folders of changed components, so an unchanged workspace
+      // package imported by its name ("@acme/db") is not found; read every workspace manifest to cover it.
       componentPaths: grouping.components.map((m) => m.path),
       languages,
       isExcluded,
@@ -339,14 +341,17 @@ export async function analyze(
   const { identified, symbols } = pickSymbols(contents);
   ctx.signal.throwIfAborted();
 
-  const headFiles = new Set<string>(changeSet.repoContext.paths);
-  for (const s of states) if (s.file.status !== 'deleted') headFiles.add(s.file.path);
-  const knownPaths = new Set<string>(headFiles);
-  for (const entry of changeSet.repoContext.tree) knownPaths.add(trimTrailingSlashes(entry));
+  // Files only, not the folders of the tree excerpt: a folder would match a bare "../db" before its index file.
+  const knownPaths = new Set<string>(changeSet.repoContext.paths);
+  for (const s of states) if (s.file.status !== 'deleted') knownPaths.add(s.file.path);
   const resolver = new ImportResolver({ knownPaths, ...resolverOptions });
-  const importing = contents.map(({ state, head }) => ({ file: state.file, role: state.role, head }));
-  const relationships = buildRelationships({ files: importing, grouping, resolver });
-  const neighbours = buildNeighbours({ files: importing, grouping, resolver, headFiles });
+  const imports = resolvedImports(
+    contents.map(({ state, head }) => ({ file: state.file, role: state.role, head })),
+    grouping,
+    resolver,
+  );
+  const relationships = buildRelationships(imports);
+  const neighbours = buildNeighbours({ imports, grouping, known: resolver.known });
   ctx.signal.throwIfAborted();
 
   const { meaningfulLines, size, suggestedDurationSec } = pacing(states, grouping);

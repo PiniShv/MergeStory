@@ -217,10 +217,41 @@ describe('ImportResolver', () => {
     ).toEqual([]);
   });
 
+  it('takes a Kotlin class that several source sets of one module define', () => {
+    const known = [
+      'shared/src/commonMain/kotlin/com/acme/Platform.kt',
+      'shared/src/androidMain/kotlin/com/acme/Platform.kt',
+      'shared/src/iosMain/kotlin/com/acme/Platform.kt',
+    ];
+    expect(resolve(known, 'app/src/main/java/com/acme/App.kt', 'import com.acme.Platform\n')).toEqual(known);
+  });
+
+  it('prefers the PHP file at the exact path, whatever its case, to a longer path that ends the same way', () => {
+    const known = ['app/Models/User.php', 'Modules/Billing/app/Models/User.php'];
+    expect(resolve(known, 'app/Http/C.php', 'use App\\Models\\User;\n')).toEqual(['app/Models/User.php']);
+  });
+
+  it('does not take a standard library module for a module of a package', () => {
+    const known = ['app/__init__.py', 'app/types.py', 'app/io/__init__.py', 'app/views.py'];
+    expect(resolve(known, 'app/views.py', 'from types import SimpleNamespace\nimport io\n')).toEqual([]);
+    // A top folder that is not a package can be on the path, so its modules are found.
+    expect(resolve(['scripts/helpers.py'], 'scripts/run.py', 'import helpers\n')).toEqual([
+      'scripts/helpers.py',
+    ]);
+  });
+
   it('resolves a Rust crate of the workspace through its Cargo.toml', () => {
     const known = ['crates/net-util/Cargo.toml', 'crates/net-util/src/client.rs', 'src/main.rs'];
     expect(resolve(known, 'src/main.rs', 'use net_util::client::Client;\n')).toEqual([
       'crates/net-util/src/client.rs',
+    ]);
+  });
+
+  it('finds an item of another crate, and a grouped use, in its lib.rs', () => {
+    const known = ['crates/net-util/Cargo.toml', 'crates/net-util/src/lib.rs', 'src/main.rs'];
+    expect(resolve(known, 'src/main.rs', 'use net_util::Thing;\nuse net_util::{a, b};\n')).toEqual([
+      'crates/net-util/src/lib.rs',
+      'crates/net-util/src/lib.rs',
     ]);
   });
 
