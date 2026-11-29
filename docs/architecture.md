@@ -109,8 +109,9 @@ All shared types live in `src/core`:
 Small modules with no dependency on the rest of the engine (leaf modules) hold the rules that
 several stages share, so each rule is written once:
 
-- `json.ts`, `text.ts` (`plural`, `shellQuote`, `truncate`, line ranges, the one invisible-character
-  set), `posix.ts`, `ids.ts`: plain helpers;
+- `json.ts`, `text.ts` (`plural`, `shellQuote`, `truncate`, line ranges, `compareOrdinal` for any order that
+  decides an id or what the output shows, the one invisible-character set), `posix.ts`, `ids.ts`: plain
+  helpers;
 - `net.ts`: `isLoopbackAddress` is the server's rule for what may skip the token; `isLoopbackHost`
   decides what counts as local for egress records and warnings;
 - `concurrency.ts`: `Semaphore` and `mapLimit`;

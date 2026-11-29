@@ -4,7 +4,7 @@ import type { RunContext } from '../core/context.ts';
 import { languageInfo } from '../core/languages.ts';
 import { compileGlobs, isProtectedFile, isShowable } from '../core/path-policy.ts';
 import { extname } from '../core/posix.ts';
-import { trimTrailingSlashes } from '../core/text.ts';
+import { compareOrdinal, trimTrailingSlashes } from '../core/text.ts';
 import type {
   Analysis,
   ChangedFile,
@@ -239,7 +239,7 @@ function pacing(states: readonly FileState[], grouping: ReturnType<typeof groupC
 export function sortLanguages(counts: ReadonlyMap<string, number>): Analysis['languages'] {
   return [...counts.entries()]
     .map(([language, files]) => ({ language, files }))
-    .sort((a, b) => b.files - a.files || a.language.localeCompare(b.language));
+    .sort((a, b) => b.files - a.files || compareOrdinal(a.language, b.language));
 }
 
 function insightsOf(

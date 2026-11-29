@@ -4,6 +4,7 @@
  */
 
 import { basename, dirname } from '../core/posix.ts';
+import { compareOrdinal } from '../core/text.ts';
 import type { ChangedFile, Component, ComponentKind, FileRole } from '../core/types.ts';
 import { MONOREPO_PREFIXES, SOURCE_ROOTS } from './roles.ts';
 
@@ -223,7 +224,7 @@ export function groupComponents(inputs: readonly ComponentInput[]): ComponentGro
   const churn = (b: Bucket): number =>
     b.inputs.reduce((n, i) => n + (i.trivial ? 0 : i.file.additions + i.file.deletions), 0);
   const ordered = [...buckets.values()].sort(
-    (a, b) => compareChurn(churn(a), churn(b)) || a.located.path.localeCompare(b.located.path),
+    (a, b) => compareChurn(churn(a), churn(b)) || compareOrdinal(a.located.path, b.located.path),
   );
 
   const components: Component[] = [];

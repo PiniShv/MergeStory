@@ -7,7 +7,7 @@ import { EXIT_CODES, MergeStoryError } from '../../core/errors.ts';
 import { RUN_ID_PATTERN } from '../../core/ids.ts';
 import { homeLayout } from '../../core/paths.ts';
 import { RUN_FILE, readRunJson, StoredResultSchema } from '../../core/run-folder.ts';
-import { terminalSafe } from '../../core/text.ts';
+import { compareOrdinal, terminalSafe } from '../../core/text.ts';
 import { isTerminal, type Job } from '../../jobs/model.ts';
 import { isValidJobId, JobStore } from '../../jobs/store.ts';
 import { formatBytes } from '../files.ts';
@@ -100,7 +100,7 @@ async function listRuns(runsDir: string): Promise<RunSummary[]> {
         : null,
     });
   }
-  return runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.runId.localeCompare(a.runId));
+  return runs.sort((a, b) => compareOrdinal(b.createdAt, a.createdAt) || compareOrdinal(b.runId, a.runId));
 }
 
 function formatRunList(runs: RunSummary[], style: Style): string {

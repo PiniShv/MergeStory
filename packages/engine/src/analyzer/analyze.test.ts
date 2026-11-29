@@ -4,7 +4,7 @@ import { languageForPath } from '../core/languages.ts';
 import type { Analysis, RepoReader } from '../core/types.ts';
 import { buildChange, type ChangeOptions, emptyInputs, type FixtureFile } from '../testing/change.ts';
 import { testContext } from '../testing/context.ts';
-import { analyze } from './analyze.ts';
+import { analyze, sortLanguages } from './analyze.ts';
 import { buildEvidencePack, targetDuration } from './index.ts';
 
 async function run(
@@ -87,6 +87,15 @@ describe('analyze: determinism', () => {
     expect(JSON.stringify(second.analysis)).toBe(JSON.stringify(first.analysis));
     const ids = first.analysis.evidence.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('breaks a tie between languages by character code, not in the order of the system language', () => {
+    const counts = new Map([
+      ['a', 1],
+      ['B', 1],
+      ['c', 2],
+    ]);
+    expect(sortLanguages(counts).map((entry) => entry.language)).toEqual(['c', 'B', 'a']);
   });
 });
 

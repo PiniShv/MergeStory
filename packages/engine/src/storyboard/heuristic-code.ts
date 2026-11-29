@@ -6,6 +6,7 @@
 import { changedLinesAt, diffViewSpan, hunkLines, overlapsAnyHunk, shrinkRange } from '../core/diff-view.ts';
 import { isShowable } from '../core/path-policy.ts';
 import { STORYBOARD_LIMITS as LIMITS } from '../core/storyboard-schema.ts';
+import { compareOrdinal } from '../core/text.ts';
 import type {
   ChangedFile,
   DiffHunk,
@@ -309,7 +310,7 @@ function candidatesOf(ctx: Ctx): Candidate[] {
       tier: CODE_ROLES.has(role) ? 0 : 1,
     });
   }
-  return out.sort((a, b) => b.keyHunk.score - a.keyHunk.score || a.keyHunk.id.localeCompare(b.keyHunk.id));
+  return out.sort((a, b) => b.keyHunk.score - a.keyHunk.score || compareOrdinal(a.keyHunk.id, b.keyHunk.id));
 }
 
 /** The best window of one hunk that does not repeat symbols that earlier windows already cover. */
@@ -432,7 +433,7 @@ export function planWindows(ctx: Ctx, count: number): CodeWindow[] {
   return chosen.sort(
     (a, b) =>
       (best.get(b.file.id) ?? 0) - (best.get(a.file.id) ?? 0) ||
-      a.file.id.localeCompare(b.file.id) ||
+      compareOrdinal(a.file.id, b.file.id) ||
       b.score - a.score ||
       a.from - b.from,
   );
