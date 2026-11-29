@@ -14,7 +14,7 @@ MergeStory does not record anything. `capture.mjs` opens the page in a browser, 
 | `task.md`, `notes.md`, `tests.json` | The task, the author's notes and two reported test runs: `node --test` (3 tests) and `node check.js`, which points at lines of `check.log`. |
 | `repro.json` | The steps that show the bug and, at the end, the fix working. The step with the bug uses the recording `RC1`, the last step uses the screenshot `SS2`. |
 | `redact.json` | The region of that line, for the two screenshots and the two recordings. `--redact` passes it, and the video shows a solid grey block in its place, in every frame of the recordings. |
-| `storyboard.json` | A storyboard written by hand: the bug and the steps that make it, the code, the fix, the real output of the check, then the two screenshots side by side. It points at the item count with `highlights`, and the camera zooms into the count in the first recording with `focus`. |
+| `storyboard.json` | A storyboard written by hand: the steps that make the bug and the recording of it, the code, the two screenshots side by side, the recording of the fix, then the real output of the check. It points at the item count with `highlights`, and the camera zooms into the count in the first recording with `focus`. |
 
 ## Make the video
 

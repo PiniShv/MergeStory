@@ -1220,9 +1220,10 @@ describe('generate: a supplied storyboard with errors', () => {
 
   it('holds at most 40 problems, and the text of the error says that more may follow', async () => {
     const board = await readJson<{ scenes: Record<string, unknown>[] }>(join(DEMO, 'storyboard.json'));
-    // Five required fields are missing from each of the nine scenes: 45 schema problems.
+    // Six required fields are missing from each of the eight scenes: 48 schema problems.
     for (const scene of board.scenes)
-      for (const field of ['id', 'role', 'title', 'visualDescription', 'transition']) delete scene[field];
+      for (const field of ['id', 'role', 'title', 'visualDescription', 'transition', 'targetSeconds'])
+        delete scene[field];
     const error = await failure(generate({ ...options(), storyboard: board, dryRun: true }));
     expect(error.code).toBe('GROUNDING_FAILED');
     expect(error.details?.errors).toHaveLength(40);

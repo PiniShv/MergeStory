@@ -32,6 +32,9 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Docs
 
+- **Changed:** the three example storyboards follow the story arc of the authoring guide: why first, then the
+  key code, before and after, proof, the big picture, and what to review last. The demo has eight scenes
+  instead of nine and three review points instead of five, and none of the three ends with a wrap-up scene.
 - **Changed:** the website is shorter and in a new order. The first screen says that MergeStory makes pull
   request videos on your machine, shows the npm command, and its frame plays the film. Then come the three real
   videos, "Every line cites the code" with how it works and what MergeStory is not, the walk-through, and the
