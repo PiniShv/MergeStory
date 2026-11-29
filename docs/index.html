@@ -79,8 +79,8 @@ h3{font-size:clamp(1.375rem,1.15rem + .9vw,1.875rem);line-height:1.14;letter-spa
 .eyebrow{margin-bottom:14px;font-size:1.1875rem;font-weight:600;color:var(--mut)}
 .lead{margin:20px auto 0;max-width:34em;font-size:clamp(1.1875rem,1.05rem + .7vw,1.625rem);line-height:1.3;letter-spacing:-.01em;font-weight:500;color:var(--mut);text-wrap:pretty}
 .lead b{color:var(--ink);font-weight:inherit}
-.sec{position:relative;padding-block:clamp(88px,12vw,168px);background:var(--bg);color:var(--ink)}
-.head{max-width:940px;margin:0 auto clamp(44px,6vw,84px);text-align:center}
+.sec{position:relative;padding-block:clamp(72px,9vw,128px);background:var(--bg);color:var(--ink)}
+.head{max-width:940px;margin:0 auto clamp(36px,4.6vw,64px);text-align:center}
 .more{margin:clamp(28px,4vw,44px) auto 0;max-width:44em;text-align:center;color:var(--mut)}
 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 /* A note number is small, so padding makes it easier to tap, and a negative margin keeps the text where it was. */
@@ -178,7 +178,7 @@ h1 span{display:block}
   .js .chs,html:not(.js) .ch{display:grid;grid-template-columns:var(--cols);column-gap:var(--gap);align-items:center}
   html:not(.js) .ch-f{margin-top:0}
   .js .ch{display:contents}
-  .js .ch-t{grid-column:1;display:flex;flex-direction:column;justify-content:center;min-height:calc(var(--screen) * .78)}
+  .js .ch-t{grid-column:1;display:flex;flex-direction:column;justify-content:center;min-height:calc(var(--screen) * .66)}
   .js .ch-t h3,.js .ch-k{transition:color .45s}
   .js .ch:not(.on) .ch-t h3,.js .ch:not(.on) .ch-k{color:var(--mut)}
   .js .ch-f{grid-column:2;grid-row:1 / span var(--rows);align-self:start;display:flex;align-items:center;position:sticky;top:var(--nav);height:var(--screen);margin:0;opacity:0;transition:opacity .55s}
@@ -197,7 +197,6 @@ h1 span{display:block}
 .rule>li{padding-top:22px;border-top:1px solid var(--line)}
 .rule h3{font-size:1.5rem}
 .rule p{margin-top:10px;color:var(--mut)}
-.rule.big h3{font-size:clamp(2rem,1.4rem + 2vw,3rem);letter-spacing:-.025em}
 .rule.num{counter-reset:s}
 .rule.num>li{counter-increment:s}
 .rule.num>li::before{content:counter(s);content:counter(s) / "";display:block;margin-bottom:8px;font-size:.9375rem;font-weight:600;color:var(--link)}
@@ -371,7 +370,10 @@ h1 span{display:block}
 .film-note{margin:14px auto 0;max-width:40em;text-align:center;color:var(--mut);font-size:.875rem}
 
 /* ---------- Know before you install ---------- */
-.sub-h{margin:clamp(72px,9vw,120px) 0 clamp(24px,3vw,36px);text-align:center;font-size:clamp(1.75rem,1.2rem + 2vw,2.75rem);letter-spacing:-.02em}
+.sub-h{margin:clamp(56px,7vw,96px) 0 clamp(20px,2.6vw,32px);text-align:center;font-size:clamp(1.75rem,1.2rem + 2vw,2.75rem);letter-spacing:-.02em}
+.more.sub-l{margin:0 auto clamp(24px,3vw,36px)}
+/* The first-video catch sits inside the install section, so its heading is one level down. */
+.catch h3{font-size:clamp(1.75rem,1.2rem + 2vw,2.75rem);letter-spacing:-.02em}
 .nots{--m:3}
 .nots>li{padding:22px 24px}
 .nots>li::before{content:"\2715";content:"\2715" / "";color:var(--bad)}
@@ -527,22 +529,41 @@ h1 span{display:block}
 </div>
 </section>
 
-<!-- Grounded -->
-<section class="sec lt" id="trust" aria-labelledby="h-trust">
+<!-- Grounded, and how it works -->
+<section class="sec lt" id="how-it-works" aria-labelledby="h-trust">
 <div class="wrap split">
 <div>
 <h2 id="h-trust">Every line cites the code.</h2>
 <p class="lead">Each narration line must point at evidence from the change. A claim nobody can check is removed before a single frame is drawn.</p>
 <ul class="tell">
+<li><span><strong>Reads.</strong> MergeStory reads the pull request or branch and builds an evidence pack. Every fact gets an id.</span></li>
+<li><span><strong>Tells.</strong> Your coding agent already knows the change, so it writes the storyboard. No agent? MergeStory builds one offline.</span></li>
+<li><span><strong>Checks.</strong> The engine checks every claim and every line reference, on your machine. Then a free voice reads the script, and your browser draws each frame.</span></li>
 <li><span><strong>Real code.</strong> The code on screen is read from your repository.</span></li>
 <li><span><strong>Clear labels.</strong> Simulated pictures are always labelled. So are real captures.</span></li>
-<li><span><strong>Local checks.</strong> Every check runs on your machine.</span></li>
 </ul>
 </div>
 <ul class="claims card" aria-label="Two narration lines of the demo video with their evidence, and one kind of line that the checks remove">
 <li><span class="m" aria-hidden="true">✓</span><q>retryDecision retries a WeatherError only for 429 and 5xx. A 404 fails at once.</q><code>src/client.ts:31-37</code></li>
 <li><span class="m" aria-hidden="true">✓</span><q>The defaults: three retries, a 250 millisecond base delay and a four second cap.</q><code>src/retry.ts:8</code></li>
 <li class="no"><span class="m" aria-hidden="true">✕</span><q>All tests pass.</q><span>A line like this is removed when no test results were supplied.</span></li>
+</ul>
+</div>
+<div class="wrap">
+<ol class="pipe" aria-label="The steps of a run">
+<li><span>Pull request</span></li>
+<li><span>Analyzer</span></li>
+<li><span>Storyboard</span></li>
+<li><span>Grounding checks</span></li>
+<li><span>Narration</span></li>
+<li><span>Renderer</span></li>
+<li class="end"><span>Video</span></li>
+</ol>
+<h3 class="sub-h">What MergeStory is not.</h3>
+<ul class="cards nots">
+<li><span><strong>Not a reviewer.</strong> It points to what to review. You decide.</span></li>
+<li><span><strong>Not proof.</strong> The checks tie each line to the change. A sentence can still be wrong.</span></li>
+<li><span><strong>Not a cheerleader.</strong> Claims it cannot check are removed.</span></li>
 </ul>
 </div>
 </section>
@@ -599,30 +620,6 @@ h1 span{display:block}
 </div>
 </section>
 
-<!-- How it works -->
-<section class="sec lt w" id="how-it-works" aria-labelledby="h-how">
-<div class="wrap">
-<div class="head">
-<h2 id="h-how">Reads. Tells. Checks.</h2>
-<p class="lead">Your coding agent writes the story. The engine checks it, then makes the video on your machine.</p>
-</div>
-<ol class="rule big">
-<li><h3>Reads.</h3><p>MergeStory reads the pull request or branch and builds an evidence pack. Every fact gets an id.</p></li>
-<li><h3>Tells.</h3><p>Your coding agent already knows the change, so it writes the storyboard. No agent? MergeStory builds one offline.</p></li>
-<li><h3>Checks.</h3><p>The engine checks every claim and every line reference. Then a free voice reads the script, and your browser draws each frame.</p></li>
-</ol>
-<ol class="pipe" aria-label="The steps of a run">
-<li><span>Pull request</span></li>
-<li><span>Analyzer</span></li>
-<li><span>Storyboard</span></li>
-<li><span>Grounding checks</span></li>
-<li><span>Narration</span></li>
-<li><span>Renderer</span></li>
-<li class="end"><span>Video</span></li>
-</ol>
-</div>
-</section>
-
 <!-- Install -->
 <section class="sec install" id="install" aria-labelledby="h-install">
 <div class="wrap">
@@ -676,21 +673,10 @@ h1 span{display:block}
 <li><h3>Make a video.</h3><p><code>mergestory generate &lt;pull request URL&gt;</code> Or ask your agent: explain this pull request as a video.</p></li>
 </ol>
 
-<h3 class="sub-h" id="agents">Works with the agent you already use.</h3>
-<ul class="chips">
-<li>Claude Code</li><li>Codex</li><li>GitHub Copilot</li><li>Cursor</li><li>OpenCode</li><li>Goose</li><li>Amp</li><li>Gemini CLI</li><li>Windsurf</li><li>Kiro</li><li>Cline</li>
-</ul>
-<p class="more">MergeStory is an Agent Skill, so each agent reads it from its own folder. No agent? Use the command line, the HTTP API, the library or GitHub Actions. <a class="chev" href="https://github.com/PiniShv/MergeStory#use-it-from-a-coding-agent">See the folder for each agent</a></p>
-</div>
-</section>
-
-<!-- The catch -->
-<section class="sec" id="trade-off" aria-labelledby="h-trade">
-<div class="wrap">
-<div class="split">
+<div class="split catch mt" id="trade-off">
 <div>
 <p class="eyebrow">Know before you install</p>
-<h2 id="h-trade">One catch: the first video takes longer.</h2>
+<h3 id="h-trade">One catch: the first video takes longer.</h3>
 <p class="lead">The first English video installs the free voice once. That is about 400 MB, then the voice model, so it takes a minute or two longer. Nothing from the change is sent.</p>
 <ul class="tell">
 <li><span><strong>Do it ahead of time.</strong> Run <code>mergestory setup kokoro</code>, for example in CI.</span></li>
@@ -709,28 +695,12 @@ h1 span{display:block}
 <figcaption class="cap"><code>mergestory doctor</code> checks all of this.</figcaption>
 </figure>
 </div>
-<h3 class="sub-h">What MergeStory is not.</h3>
-<ul class="cards nots">
-<li><span><strong>Not a reviewer.</strong> It points to what to review. You decide.</span></li>
-<li><span><strong>Not proof.</strong> The checks tie each line to the change. A sentence can still be wrong.</span></li>
-<li><span><strong>Not a cheerleader.</strong> Claims it cannot check are removed.</span></li>
-</ul>
-</div>
-</section>
 
-<!-- Sharing -->
-<section class="sec" id="sharing" aria-labelledby="h-share">
-<div class="wrap">
-<div class="head">
-<h2 id="h-share">Share it when you are ready.</h2>
-<p class="lead">A video stays on your machine until you choose to share it.</p>
-</div>
-<ul class="cards info share">
-<li><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><h3>YouTube</h3><p>Your own channel. The video is unlisted unless you choose otherwise. For a private repository it must be private, unless you allow more.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><h3>Google Drive</h3><p>A MergeStory folder in your own Drive. Private by default, or open to your Google Workspace organization.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><h3>S3-compatible storage</h3><p>Cloudflare R2, Amazon S3, Backblaze B2, Google Cloud Storage or your own server. Private links expire in 7 days at most.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h3>The pull request</h3><p>Add <code class="nw">--comment</code> to post one comment with the link.</p></li>
+<h3 class="sub-h" id="agents">Works with the agent you already use.</h3>
+<ul class="chips">
+<li>Claude Code</li><li>Codex</li><li>GitHub Copilot</li><li>Cursor</li><li>OpenCode</li><li>Goose</li><li>Amp</li><li>Gemini CLI</li><li>Windsurf</li><li>Kiro</li><li>Cline</li>
 </ul>
+<p class="more">MergeStory is an Agent Skill, so each agent reads it from its own folder. No agent? Use the command line, the HTTP API, the library or GitHub Actions. <a class="chev" href="https://github.com/PiniShv/MergeStory#use-it-from-a-coding-agent">See the folder for each agent</a></p>
 </div>
 </section>
 
@@ -770,6 +740,14 @@ h1 span{display:block}
 <li><h3>Made for GitHub.</h3><p>Each reviewer installs it once. It plays videos on YouTube and Google Drive, and any other link opens as before.</p></li>
 <li><h3>Nothing loads until you click.</h3><p>No request goes to a video host before that. YouTube plays through <span class="nw">youtube-nocookie.com</span>.</p></li>
 <li><h3>No data. No settings. No account.</h3><p>Free and open source. <a class="chev" href="https://github.com/PiniShv/mergestory-chrome">Read the code</a></p></li>
+</ul>
+<h3 class="sub-h" id="sharing">Share it when you are ready.</h3>
+<p class="more sub-l">A video stays on your machine until you choose to share it.</p>
+<ul class="cards info share">
+<li><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><h3>YouTube</h3><p>Your own channel. The video is unlisted unless you choose otherwise. For a private repository it must be private, unless you allow more.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><h3>Google Drive</h3><p>A MergeStory folder in your own Drive. Private by default, or open to your Google Workspace organization.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><h3>S3-compatible storage</h3><p>Cloudflare R2, Amazon S3, Backblaze B2, Google Cloud Storage or your own server. Private links expire in 7 days at most.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h3>The pull request</h3><p>Add <code class="nw">--comment</code> to post one comment with the link.</p></li>
 </ul>
 </div>
 </section>
@@ -837,20 +815,7 @@ h1 span{display:block}
 <li data-look="terminal" data-dot="#0d3320"><img src="assets/theme-terminal.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in terminal: a pale green title on dark green, with amber details."><p><code>terminal</code> Green and amber.</p></li>
 </ul>
 </div>
-<div class="narrow mt">
-<div class="term">
-<div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="term-title">Your brand</span></div>
-<div class="panel">
-<div class="cmdrow">
-<span class="ps" aria-hidden="true">$</span>
-<code class="cmd">mergestory theme init acme --accent "#ff7a1a" --logo logo.png</code>
-<button type="button" class="btn copy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span class="lbl">Copy</span><span class="sr"> the theme command</span></button>
-</div>
-<p class="hint">Then add <code>--theme acme</code> when you make a video.</p>
-</div>
-</div>
-</div>
-<p class="more">A theme changes colors and the logo only. A contrast check refuses colors that are hard to read. <a class="chev" href="https://github.com/PiniShv/MergeStory/blob/main/docs/themes.md">See how themes work</a></p>
+<p class="more">Make your own with <code>mergestory theme init acme --accent "#ff7a1a" --logo logo.png</code>, then add <code class="nw">--theme acme</code> when you make a video. A theme changes colors and the logo only. A contrast check refuses colors that are hard to read. <a class="chev" href="https://github.com/PiniShv/MergeStory/blob/main/docs/themes.md">See how themes work</a></p>
 </div>
 </section>
 

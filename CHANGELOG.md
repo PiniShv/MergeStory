@@ -35,6 +35,9 @@ All notable changes to MergeStory are listed here, newest first.
 - **Changed:** the website shows the three real videos and "Every line cites the code" first, and the install
   steps and what you need come right after how it works. The first screen says that MergeStory makes pull
   request videos on your machine and shows the npm command, and its frame plays the film.
+- **Changed:** the website is shorter. How it works and "What MergeStory is not" join "Every line cites the
+  code", the first-video catch and what you need join the install steps, sharing joins the Chrome section,
+  the theme command is a line of text, and the sections have less space around them.
 - **Fixed:** the website, the README and the cost guide say what the engine does today: about a minute for a
   small change and up to two and a half minutes for a big one, about 15 to 45 cents of agent usage per video,
   a voice model of 90 to 330 MB next to the 400 MB voice, and a diagram of the parts only when two or more
