@@ -6,6 +6,14 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Added:** the analysis lists unchanged code that the change uses: each folder that a changed file
+  imports and that no changed part owns, one step away. Each one gets an evidence id (`N1`, `N2`, ... at
+  most eight, the most imported first) and a "Neighbours" section in `evidence.md` that names the changed
+  files whose imports show it. A neighbour exists at head and is never a test, a document, a sensitive or
+  excluded path, or the root of the repository, so a diagram can show the context of a change and cite it.
+- **Changed:** imports are resolved against every file at head, not only against the top of the tree. More
+  links between the changed parts are found as a result. A Java, Kotlin or PHP import that two files match
+  stays unresolved instead of taking the first one.
 - **Fixed:** the order of components, files, dependencies and risks no longer follows the language setting of
   the system. When two items tied (for example two folders with the same number of changed lines), a system
   with another language could put them the other way round, so the same change got different evidence ids

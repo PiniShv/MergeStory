@@ -164,5 +164,7 @@ export async function buildRepoContext(input: RepoContextInput): Promise<RepoCon
     if (excerpt) manifests.push({ path, excerpt });
   });
 
-  return { tree, treeTruncated: truncated || input.pathsTruncated, readmeExcerpt, manifests };
+  // A listing that was cut short names directories ("src/"); only files can be the target of an import.
+  const paths = visible.filter((path) => !path.endsWith('/')).sort(compareOrdinal);
+  return { tree, treeTruncated: truncated || input.pathsTruncated, readmeExcerpt, manifests, paths };
 }

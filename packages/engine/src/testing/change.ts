@@ -1,6 +1,6 @@
 /** Helpers for building change sets in tests: real unified diffs from base and head text. */
 import { createPathPolicy } from '../core/path-policy.ts';
-import { splitLines } from '../core/text.ts';
+import { compareOrdinal, splitLines } from '../core/text.ts';
 import type {
   ChangedFile,
   ChangeSet,
@@ -200,6 +200,15 @@ export function buildChange(files: FixtureFile[], options: ChangeOptions = {}): 
       treeTruncated: false,
       readmeExcerpt: options.readme ?? null,
       manifests: options.manifests ?? [],
+      // As a source lists them: every file at head, without sensitive and excluded paths, in ordinal order.
+      paths: [
+        ...new Set([
+          ...changed.filter((f) => f.status !== 'deleted').map((f) => f.path),
+          ...Object.keys(options.unchanged ?? {}),
+        ]),
+      ]
+        .filter((path) => !isProtected(path))
+        .sort(compareOrdinal),
     },
   };
   const reader: RepoReader = {

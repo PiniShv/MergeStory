@@ -10,6 +10,7 @@ import type {
   ContextInputs,
   DependencyChange,
   EvidenceItem,
+  Neighbour,
   RiskSignal,
   SymbolChange,
 } from '../core/types.ts';
@@ -48,6 +49,7 @@ export interface EvidenceSources {
   /** File ids whose content is hidden: they get a file item but no hunk items. */
   hiddenFileIds: ReadonlySet<string>;
   components: readonly Component[];
+  neighbours: readonly Neighbour[];
   symbols: readonly SymbolChange[];
   risks: readonly RiskSignal[];
   dependencies: readonly DependencyChange[];
@@ -121,17 +123,26 @@ export function buildEvidenceIndex(src: EvidenceSources): EvidenceItem[] {
       urlFor(ref),
     );
   }
+  const folderUrl = (path: string): string | null =>
+    web && path !== '.'
+      ? `${trimTrailingSlashes(web)}/tree/${headSha}/${path.split('/').map(encodeURIComponent).join('/')}`
+      : null;
   for (const m of src.components) {
-    const url =
-      web && m.path !== '.'
-        ? `${trimTrailingSlashes(web)}/tree/${headSha}/${m.path.split('/').map(encodeURIComponent).join('/')}`
-        : null;
     add(
       m.id,
       'component',
       `${cleanLabel(m.name, 60)} (${cleanLabel(m.path, 80)})`,
       null,
-      m.status === 'removed' ? null : url,
+      m.status === 'removed' ? null : folderUrl(m.path),
+    );
+  }
+  for (const n of src.neighbours) {
+    add(
+      n.id,
+      'neighbour',
+      `${cleanLabel(n.name, 60)} (${cleanLabel(n.path, 80)}, unchanged)`,
+      null,
+      folderUrl(n.path),
     );
   }
   for (const r of src.risks) add(r.id, 'risk', cleanLabel(r.title, 100), r.ref, r.ref ? urlFor(r.ref) : null);

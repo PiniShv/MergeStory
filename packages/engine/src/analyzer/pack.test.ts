@@ -81,6 +81,7 @@ describe('evidence pack structure', () => {
       '## Files',
       '## Symbols',
       '## Relationships',
+      '## Neighbours',
       '## Risks',
       '## Dependencies',
       '## Key hunks',
@@ -88,11 +89,35 @@ describe('evidence pack structure', () => {
       '## Evidence ids',
     ];
     const positions = headings.map((h) => markdown.indexOf(h));
-    // Relationships needs two components; everything else must be present.
+    // Relationships needs two components and neighbours need imports; everything else must be present.
     for (const [i, h] of headings.entries())
-      if (h !== '## Relationships') expect(positions[i], h).toBeGreaterThanOrEqual(0);
+      if (h !== '## Relationships' && h !== '## Neighbours')
+        expect(positions[i], h).toBeGreaterThanOrEqual(0);
     const present = positions.filter((p) => p >= 0);
     expect(present).toEqual([...present].sort((a, b) => a - b));
+  });
+
+  it('lists the neighbours with the components and files that import them, and their ids', async () => {
+    const { markdown } = await pack(
+      [
+        {
+          path: 'src/api/routes.ts',
+          base: null,
+          head: "import { q } from '../db/orders';\nexport const r = q;\n",
+        },
+        {
+          path: 'src/billing/pay.ts',
+          base: null,
+          head: "import { q } from '../db/orders';\nexport const p = q;\n",
+        },
+      ],
+      {},
+      { unchanged: { 'src/db/orders.ts': 'export const q = 1;\n' } },
+    );
+    const section = markdown.slice(markdown.indexOf('## Neighbours'), markdown.indexOf('## Key hunks'));
+    expect(section).toContain('Unchanged code that the changed code imports, one step away.');
+    expect(section).toContain('- N1 db (src/db, data): imported by M1 api (F1), M2 billing (F2)');
+    expect(markdown).toContain('- Neighbours: N1');
   });
 
   it('lists the recordings with their facts and their ids, with the caption masked', async () => {

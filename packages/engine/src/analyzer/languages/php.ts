@@ -69,10 +69,11 @@ const IMPORTS: ImportSupport<ImportOf<'php'>> = {
     for (let start = 0; start < parts.length; start++) {
       const rel = `${parts.slice(start).join('/')}.php`;
       if (parts.length - start < 2 && parts.length > 1) break;
-      const hit = (index.byBase.get(basename(rel)) ?? []).find(
+      const hits = (index.byBase.get(basename(rel)) ?? []).filter(
         (p) => p === rel || p.toLowerCase().endsWith(`/${rel.toLowerCase()}`),
       );
-      if (hit) return [hit];
+      // A shorter namespace only matches more files: two matches stay unresolved, never a guess.
+      if (hits.length > 0) return hits.length === 1 ? hits : [];
     }
     return [];
   },

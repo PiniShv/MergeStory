@@ -129,6 +129,19 @@ describe('buildRepoContext', () => {
     expect(context.tree.some((entry) => entry.startsWith('internal'))).toBe(false);
     expect(context.tree.some((entry) => entry.includes('server.pem'))).toBe(false);
     expect(context.tree).toContain('src/');
+    // The full listing for import resolution leaves out the same paths, and is in plain string order.
+    expect(context.paths).toEqual(['README', 'README.md', 'src/a.ts']);
+  });
+
+  it('keeps only the files of a listing that was cut short, never its folders', async () => {
+    const context = await buildRepoContext({
+      paths: ['src/', 'lib/', 'Zeta.md', 'alpha.ts'],
+      pathsTruncated: true,
+      readHead: async () => null,
+      isProtected: () => false,
+      privacy,
+    });
+    expect(context.paths).toEqual(['Zeta.md', 'alpha.ts']);
   });
 
   it('survives reading problems and flags a truncated listing', async () => {

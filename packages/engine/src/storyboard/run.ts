@@ -48,6 +48,7 @@ const CODE_EVIDENCE = new Set<EvidenceItem['kind']>([
   'hunk',
   'symbol',
   'component',
+  'neighbour',
   'risk',
   'dependency',
   'repo',
@@ -131,7 +132,7 @@ function buildKnownCorpus(deps: ValidationDeps): KnownCorpus {
     }
   }
 
-  for (const component of analysis.components) {
+  for (const component of [...analysis.components, ...analysis.neighbours]) {
     code(component.name);
     code(component.path);
   }

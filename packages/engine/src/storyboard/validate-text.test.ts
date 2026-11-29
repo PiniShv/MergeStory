@@ -20,6 +20,38 @@ describe('names that are not in the change', () => {
     );
   });
 
+  it('knows the name of an unchanged folder that the change imports, and keeps a line that cites it', async () => {
+    const text = 'It reads its limits from rateLimits.';
+    const without = retryFixture();
+    const plain = baseStoryboard(without);
+    scene(plain, 1).narration[1] = { text, evidence: [without.id.file('src/http/retry.ts')] };
+    expect(codes((await run(plain, without)).warnings)).toContain('unknown-identifier');
+
+    const fx = retryFixture();
+    const sb = baseStoryboard(fx);
+    const line = { text, evidence: ['N1'] };
+    scene(sb, 1).narration[1] = { ...line };
+    fx.deps.analysis.neighbours = [
+      {
+        id: 'N1',
+        name: 'rateLimits',
+        path: 'src/rateLimits',
+        kind: 'module',
+        usedBy: [{ componentId: 'M1', fileId: fx.id.file('src/http/retry.ts') }],
+      },
+    ];
+    fx.deps.analysis.evidence.push({
+      id: 'N1',
+      kind: 'neighbour',
+      label: 'rateLimits (src/rateLimits, unchanged)',
+      ref: null,
+      url: null,
+    });
+    const result = await run(sb, fx);
+    expect(codes(result.warnings)).not.toContain('unknown-identifier');
+    expect(result.storyboard!.scenes[1]!.narration[1]).toEqual(line);
+  });
+
   it("warns about MergeStory's own words in the narration and keeps the sentence", async () => {
     const fx = retryFixture();
     const sb = baseStoryboard(fx);

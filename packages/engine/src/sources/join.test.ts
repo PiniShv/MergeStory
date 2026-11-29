@@ -236,6 +236,31 @@ describe('the order of the joined lists', () => {
     expect(relationships.map((r) => `${r.from}>${r.to}`)).toEqual(['A.M1>A.M2', 'B.M1>B.M3', 'A.M2>A.M3']);
   });
 
+  it('takes the neighbours in turns, each with its letter and its folder', async () => {
+    const importing = (name: string) => ({
+      name,
+      unchanged: { 'src/db/orders.js': 'export const q = 1;\n', 'src/auth/user.js': 'export const u = 1;\n' },
+    });
+    const files = [
+      {
+        path: 'src/api/routes.js',
+        base: null,
+        head: "import { q } from '../db/orders.js';\nimport { u } from '../auth/user.js';\nexport const r = q + u;\n",
+      },
+    ];
+    const joined = joinSources([
+      await loadSource(files, importing('orders-api')),
+      await loadSource(files, importing('storefront')),
+    ]);
+    expect(joinProblems(joined.changeSet, joined.analysis)).toEqual([]);
+    expect(joined.analysis.neighbours.map((n) => `${n.id} ${n.path} ${n.usedBy[0]?.fileId}`)).toEqual([
+      'A.N1 orders-api/src/auth A.F1',
+      'B.N1 storefront/src/auth B.F1',
+      'A.N2 orders-api/src/db A.F1',
+      'B.N2 storefront/src/db B.F1',
+    ]);
+  });
+
   it('puts the component with the most changed lines first, whatever the source', async () => {
     const lines = (prefix: string, n: number) =>
       Array.from({ length: n }, (_, i) => `${prefix}${i}\n`).join('');
