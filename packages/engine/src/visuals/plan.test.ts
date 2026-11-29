@@ -267,6 +267,21 @@ describe('buildRenderPlan: scenes', () => {
     expect(files.groups.at(-1)?.component).toBe('Other');
   });
 
+  it('lists files of equal rank in character-code order, not in the order of the system language', async () => {
+    const base = sample();
+    const extra: ChangedFile[] = ['a/z.ts', 'B/z.ts'].map((path, i) => ({
+      ...base.changeSet.files[2]!,
+      id: `F${10 + i}`,
+      path,
+      additions: 1,
+      deletions: 0,
+    }));
+    const changeSet = { ...base.changeSet, files: [...base.changeSet.files, ...extra] };
+    const files = visualOf(await build({ changeSet }), 's3', 'files');
+    const paths = files.groups.flatMap((g) => g.files.map((row) => row.path));
+    expect(paths.filter((path) => path.endsWith('/z.ts'))).toEqual(['B/z.ts', 'a/z.ts']);
+  });
+
   it('lays out the architecture diagram', async () => {
     const diagram = visualOf(await build(), 's4', 'architecture');
     expect(diagram.direction).toBe('LR');

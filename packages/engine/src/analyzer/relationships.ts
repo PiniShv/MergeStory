@@ -1,4 +1,5 @@
 /** Component-to-component relationships derived from import statements. */
+import { compareOrdinal } from '../core/text.ts';
 import type { ChangedFile, FileRole, Relationship } from '../core/types.ts';
 import type { ComponentGrouping } from './components.ts';
 import { extractImports, type ImportResolver } from './imports.ts';
@@ -50,6 +51,6 @@ export function compareRelationships(
   b: Pick<Relationship, 'from' | 'to' | 'kind'>,
 ): number {
   return (
-    idNumber(a.from) - idNumber(b.from) || idNumber(a.to) - idNumber(b.to) || a.kind.localeCompare(b.kind)
+    idNumber(a.from) - idNumber(b.from) || idNumber(a.to) - idNumber(b.to) || compareOrdinal(a.kind, b.kind)
   );
 }

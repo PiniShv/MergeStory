@@ -9,7 +9,7 @@ import {
   type ReviewItem,
   type Scene,
 } from '../core/storyboard-schema.ts';
-import { naturalList, plural } from '../core/text.ts';
+import { compareOrdinal, naturalList, plural } from '../core/text.ts';
 import type { CodeRef, RiskSignal } from '../core/types.ts';
 import { proseName, sideFor } from './heuristic-code.ts';
 import { type Ctx, cite, type Line, safeText } from './heuristic-context.ts';
@@ -103,7 +103,7 @@ export function reviewScene(b: Build): Review | null {
       (a, z) =>
         SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[z.severity] ||
         concreteness(a) - concreteness(z) ||
-        a.id.localeCompare(z.id),
+        compareOrdinal(a.id, z.id),
     )
     .slice(0, Math.min(level.reviewItems - (hint ? 1 : 0), LIMITS.maxChecklistItems));
 

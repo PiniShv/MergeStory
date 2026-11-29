@@ -46,7 +46,7 @@ import {
   type Storyboard,
   type Visual,
 } from '../core/storyboard-schema.ts';
-import { collapseLineRange, dedupeRefs } from '../core/text.ts';
+import { collapseLineRange, compareOrdinal, dedupeRefs } from '../core/text.ts';
 import type { ResolvedTheme } from '../core/theme.ts';
 import type {
   Analysis,
@@ -344,7 +344,7 @@ function resolveFiles(visual: FilesVisual, env: Environment, scrub: Scrubber): F
       Number(a.trivial) - Number(b.trivial) ||
       b.importance - a.importance ||
       b.file.additions + b.file.deletions - (a.file.additions + a.file.deletions) ||
-      a.file.path.localeCompare(b.file.path),
+      compareOrdinal(a.file.path, b.file.path),
   );
   const shown = entries.slice(0, MAX_FILE_ROWS);
 

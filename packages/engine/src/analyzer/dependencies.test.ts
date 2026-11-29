@@ -32,6 +32,11 @@ describe('diffManifest', () => {
     ]);
   });
 
+  it('lists dependencies in character-code order, not in the order of the system language', () => {
+    const head = pkg({ dependencies: { 'a-lib': '1.0.0', 'B-lib': '1.0.0' } });
+    expect(diff('package.json', null, head).map((d) => d.name)).toEqual(['B-lib', 'a-lib']);
+  });
+
   it('ignores a dependency that only moves between dev and prod', () => {
     const base = pkg({ dependencies: {}, devDependencies: { zod: '^4.0.0' } });
     const head = pkg({ dependencies: { zod: '^4.0.0' }, devDependencies: {} });

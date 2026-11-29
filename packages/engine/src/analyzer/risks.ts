@@ -3,6 +3,7 @@
  * broken: titles start with "Check" or "Confirm".
  */
 
+import { compareOrdinal } from '../core/text.ts';
 import type {
   ChangedFile,
   ContextInputs,
@@ -441,7 +442,7 @@ export function detectRisks(input: RiskInputs): RiskResult {
   if (envList.length > 0) findings.set('env-vars', envVarFinding(envList, symbolAt));
 
   const risks = [...findings.values()]
-    .sort((a, b) => compareRiskClass(a, b) || b.locs.length - a.locs.length || a.key.localeCompare(b.key))
+    .sort((a, b) => compareRiskClass(a, b) || b.locs.length - a.locs.length || compareOrdinal(a.key, b.key))
     .slice(0, MAX_RISKS)
     .map((f, i) => toSignal(f, i + 1));
   return { risks, envVars: envList, cliCommands: [...sites.cliCommands.values()] };

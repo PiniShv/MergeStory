@@ -6,6 +6,10 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Fixed:** the order of components, files, dependencies and risks no longer follows the language setting of
+  the system. When two items tied (for example two folders with the same number of changed lines), a system
+  with another language could put them the other way round, so the same change got different evidence ids
+  (`M1`, `M2`, ...). Names now sort by character code, so a capital letter comes before a small one.
 - **Fixed:** a limit that a title or ticket puts on where a change applies (for example one environment) is
   now checked against the changed files before the narration repeats it. When the files reach further, the
   story says what they show.

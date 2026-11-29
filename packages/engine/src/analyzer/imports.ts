@@ -1,6 +1,7 @@
 /** Import statement parsing and resolution, used to draw component-to-component relationships. */
 import { mapLimit } from '../core/concurrency.ts';
 import { basename, normalizePosix } from '../core/posix.ts';
+import { compareOrdinal } from '../core/text.ts';
 import { importSupport, languageSupport } from './languages/index.ts';
 import type { ImportIndex, ImportLang, ImportRef } from './languages/types.ts';
 import { isWorkspaceDir } from './roles.ts';
@@ -40,10 +41,10 @@ export class ImportResolver implements ImportIndex {
     this.known = new Set(options.knownPaths);
     // Longest module path first, so the most specific module wins whatever order they were found in.
     this.goModules = [...(options.goModules ?? [])].sort(
-      (a, b) => b.module.length - a.module.length || a.module.localeCompare(b.module),
+      (a, b) => b.module.length - a.module.length || compareOrdinal(a.module, b.module),
     );
     this.packageDirs = new Map(
-      [...(options.packageDirs ?? new Map<string, string>())].sort(([a], [b]) => a.localeCompare(b)),
+      [...(options.packageDirs ?? new Map<string, string>())].sort(([a], [b]) => compareOrdinal(a, b)),
     );
     for (const p of this.known) {
       const b = basename(p);
