@@ -33,8 +33,8 @@ All notable changes to MergeStory are listed here, newest first.
 ### Docs
 
 - **Changed:** the website shows the three real videos and "Every line cites the code" first, and the install
-  steps and what you need come right after how it works. The first screen says that MergeStory makes pull
-  request videos on your machine and shows the npm command, and its frame plays the film.
+  steps, with what you need, come about halfway down instead of near the end. The first screen says that
+  MergeStory makes pull request videos on your machine and shows the npm command, and its frame plays the film.
 - **Changed:** the website is shorter. How it works and "What MergeStory is not" join "Every line cites the
   code", the first-video catch and what you need join the install steps, sharing joins the Chrome section,
   the theme command is a line of text, and the sections have less space around them.
