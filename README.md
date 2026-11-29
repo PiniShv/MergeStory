@@ -28,21 +28,21 @@ is made on your machine, and it stays there until you share it. Open source, und
 
 <table>
 <tr>
-<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
 <td width="50%"><b>The real code, line by line.</b> The key lines light up as the narrator explains them.<br><br><img src="docs/assets/frame-code.webp" alt="A video frame with the code of a retry loop. Two lines are highlighted, with a short note."></td>
+<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
 </tr>
 <tr>
-<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
-<td width="50%"><b>What to review.</b> Risky or subtle spots, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of five items, each with a file and line numbers."></td>
+<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
+<td width="50%"><b>What to review.</b> Two or three places to read closely, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of three items, each with a file and line numbers."></td>
 </tr>
 </table>
 
-These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=5WFVH8T0GG4), or open
+These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=RjTVZZuFZgQ), or open
 its [watch page](https://mergestory.pinishv.com/demo/) with the chapters, the review checklist and every claim,
 linked to the code.
 
-More real videos: [a real pull request of 94 files](https://www.youtube.com/watch?v=x63P-LXSH68) (2:25) and
-[a bug fix you can see](https://www.youtube.com/watch?v=oaLRpW8WOS0) (1:29).
+More real videos: [a real pull request of 94 files](https://www.youtube.com/watch?v=wYy6Br_SMSw) (2:01) and
+[a bug fix you can see](https://www.youtube.com/watch?v=bmOhfZGcN00) (1:17).
 
 A video tells the story in this order. A chapter appears only when it has something real to show:
 

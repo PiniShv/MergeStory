@@ -44,6 +44,10 @@ All notable changes to MergeStory are listed here, newest first.
   `--update-description`.
 - **Added:** a question about small changes, a note for security reviews, a link from the demo watch page back
   to the website, and `robots.txt`, `sitemap.xml`, a 404 page and `favicon.ico` for the website.
+- **Changed:** the three demo videos, the frames on the website and in the README, and the demo watch page
+  are made again with the current engine. Their scenes now come in the order the engine uses today (why
+  first, then the key change, and what to review last), with no recap at the end. The website's walk-through
+  follows the same order.
 
 ## 1.9.0
 
