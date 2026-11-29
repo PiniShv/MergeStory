@@ -6,9 +6,10 @@
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'sha256-Um/yEW01f56Apwvq3EjvBRHLQCNzI33Ho+4wPzXDVtY='; script-src 'sha256-DZvjgJ0uqa2Gqm5U6WiSWglouoC2hhMC3bcDgoJWqvc='; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'sha256-CU9WTI/KUKsKal1dSHM4WW7OICiQMZA/fLsn0hKcsXQ='; script-src 'sha256-DZvjgJ0uqa2Gqm5U6WiSWglouoC2hhMC3bcDgoJWqvc='; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="MergeStory 1.8.0">
 <title>Retry temporary failures with exponential backoff - MergeStory</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
 <style>:root{color-scheme:dark light;--bg:#05070d;--card:rgba(20,28,54,.72);--card-2:rgba(8,12,26,.55);--line:rgba(150,165,215,.16);--line-strong:rgba(150,165,215,.34);--text:#f4f6ff;--text-2:#cdd5ec;--muted:#98a3c2;--accent:#8c7bff;--accent-2:#39d2f2;--accent-soft:rgba(140,123,255,.16);--accent-2-soft:rgba(57,210,242,.12);--info:#60a5fa;--low:#3ddc97;--medium:#ffc861;--high:#ff6b81;--glow-a:rgba(140,123,255,.22);--glow-b:rgba(57,210,242,.12);--grid:rgba(150,165,215,.06);--title-a:#f4f6ff;--title-b:#c9c1ff;--title-c:#8fe9fb;--shadow:0 34px 80px -28px rgba(0,0,0,.8);--lift:0 24px 60px -40px rgba(0,0,0,.65);--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
 @media (prefers-color-scheme:light){:root{--bg:#f3f5fb;--card:#fff;--card-2:#f4f6fc;--line:#dde2f0;--line-strong:#c2cae3;--text:#0b1020;--text-2:#29325a;--muted:#566083;--accent:#5a45ee;--accent-2:#08718c;--accent-soft:rgba(90,69,238,.09);--accent-2-soft:rgba(8,113,140,.09);--info:#2563eb;--low:#087a52;--medium:#8f5600;--high:#cf2c47;--glow-a:rgba(90,69,238,.1);--glow-b:rgba(8,113,140,.08);--grid:rgba(30,41,80,.05);--title-a:#0b1020;--title-b:#4a35d8;--title-c:#08718c;--shadow:0 28px 60px -30px rgba(25,35,80,.35);--lift:0 18px 44px -34px rgba(25,35,80,.35)}}
 *{box-sizing:border-box}
@@ -103,11 +104,11 @@ footer p{margin:0 0 6px}
 @media (max-width:759px){.chapters{max-height:none;padding:18px 0 14px;overflow:visible}.chapters h2{padding:0 18px}.chapters ol{display:flex;gap:8px;padding:2px 40px 6px 18px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}.chapter{flex:none;width:auto;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card-2);white-space:nowrap;scroll-snap-align:start}.chapter[aria-current=true]{border-color:var(--accent);box-shadow:none}}
 @media (max-width:560px){.card{padding:18px 16px}main{padding-top:26px}h2{font-size:1.1rem}.summary{font-size:1.04rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (forced-colors:active){h1{-webkit-text-fill-color:currentColor;background:none}}.player img{display:block;width:100%;height:auto}a.chapter{text-decoration:none}</style>
+@media (forced-colors:active){h1{-webkit-text-fill-color:currentColor;background:none}}.player img{display:block;width:100%;height:auto}a.chapter{text-decoration:none}a.brand{text-decoration:none}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the video</a>
-<header class="top"><div class="wrap bar"><span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8c7bff"/><stop offset="1" stop-color="#39d2f2"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M12 9.5v13l11-6.5z" fill="#fff"/></svg><span>MergeStory</span></span><span class="where"><span>demo-repo</span><span class="pill">feature/retry</span></span></div></header>
+<header class="top"><div class="wrap bar"><a class="brand" href="../"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8c7bff"/><stop offset="1" stop-color="#39d2f2"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M12 9.5v13l11-6.5z" fill="#fff"/></svg><span>MergeStory</span></a><span class="where"><span>demo-repo</span><span class="pill">feature/retry</span></span></div></header>
 <main id="main" class="wrap" tabindex="-1">
 <h1>Retry temporary failures with exponential backoff</h1>
 <p class="summary">WeatherClient.getForecast now retries network errors, 429 and 5xx through a new withRetry helper, with full-jitter backoff and support for Retry-After. Other 4xx errors still fail at once.</p>

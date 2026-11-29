@@ -21,8 +21,8 @@ MergeStory turns a pull request into a short narrated video:<br>
 
 <br>
 
-A typical video runs from 1 to 3 minutes. It is made on your machine, and it stays there until you
-share it. Open source, under Apache-2.0.
+A typical video runs about a minute for a small change and up to two and a half minutes for a big one. It
+is made on your machine, and it stays there until you share it. Open source, under Apache-2.0.
 
 ## Everything a reviewer needs, in one video
 
@@ -87,7 +87,7 @@ there, next to the code. No new tab.
 - **Nothing loads until you click.** No request goes to a video host before that.
 - **No data, no settings, no account.** Free and open source.
 
-**[Add to Chrome](https://chromewebstore.google.com/detail/mergestory/kgchkgdmnjfbkabmmcnmhjkndehhcehl)** · [Watch the 30-second film](https://www.youtube.com/watch?v=80lZhMxjrs0) · [Source](https://github.com/PiniShv/mergestory-chrome)
+**[Add to Chrome](https://chromewebstore.google.com/detail/mergestory/kgchkgdmnjfbkabmmcnmhjkndehhcehl)** · [Watch the short film](https://www.youtube.com/watch?v=80lZhMxjrs0) · [Source](https://github.com/PiniShv/mergestory-chrome)
 
 ## In short
 
@@ -95,7 +95,7 @@ there, next to the code. No new tab.
   read from the repository, never generated. Claims nobody can check, like "all tests pass", are removed unless
   real test results were supplied.
 - **No MergeStory fee.** By default, MergeStory itself calls no paid service.[^cost] The real cost is your coding
-  agent's usage: about 20 cents per video if you pay per token. [See what it costs and why.](#what-it-costs)
+  agent's usage: about 15 to 45 cents per video if you pay per token. [See what it costs and why.](#what-it-costs)
 - **Private by default.** No telemetry. Nothing from your code leaves your machine unless you set it up.
   [See what is protected.](#privacy-and-security)
 - **Works with your agent.** An Agent Skill for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Goose, Amp,
