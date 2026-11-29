@@ -409,16 +409,19 @@ describe.skipIf(!hasDocs)('the website in docs/', () => {
   });
 
   // The watch page of the demo is made by `generate`, and then its player and chapters are pointed at YouTube.
-  // The generated styles know a <video> and <button> chapters, so that step adds two rules and a new hash.
-  it('demo/index.html plays from YouTube, styles its poster and chapter links, and allows its own styles', () => {
+  // The generated styles know a <video> and <button> chapters, so that step adds two rules and a new hash. The
+  // step also turns the brand into a link back to the website, with a third rule.
+  it('demo/index.html plays from YouTube, styles its poster and chapter links, links home, and allows its own styles', () => {
     const page = read('docs', 'demo', 'index.html');
     expect(page).not.toContain('video.mp4');
     expect(page).toMatch(
       /<a class="chapter" href="https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}&amp;t=\d+s">/,
     );
+    expect(page).toContain('<a class="brand" href="../">');
     const style = /<style>([\s\S]*?)<\/style>/.exec(page)?.[1] ?? '';
     expect(style).toContain('.player img{display:block;width:100%;height:auto}');
     expect(style).toContain('a.chapter{text-decoration:none}');
+    expect(style).toContain('a.brand{text-decoration:none}');
     expect(page).toContain(`style-src 'sha256-${createHash('sha256').update(style).digest('base64')}'`);
   });
 });
