@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORYBOARD_LIMITS } from '../core/storyboard-schema.ts';
 import { expectCleanStoryboard, focusProblems, symbolsOffScreen } from '../testing/analysed.ts';
-import { APP, lines, make, narration } from '../testing/heuristic.ts';
+import { APP, codeScenes as codeScenesOf, lines, make, narration } from '../testing/heuristic.ts';
 import {
   buildFixture,
   type Fixture,
@@ -360,6 +360,82 @@ describe('mission scene', () => {
     expect(heading.type === 'title' && heading.heading.length).toBeLessThanOrEqual(
       STORYBOARD_LIMITS.maxTitleLength,
     );
+  });
+});
+
+/** The retry change with the new helper as a part of its own, which the changed client imports. */
+function helperPart(): Fixture {
+  const fx = retryFixture();
+  const http = fx.analysis.components.find((m) => m.name === 'http')!;
+  const helper = fx.id.file('src/http/retry.ts');
+  http.fileIds = http.fileIds.filter((id) => id !== helper);
+  fx.analysis.components.push({
+    ...http,
+    id: 'M5',
+    name: 'retry',
+    path: 'src/http/retry',
+    fileIds: [helper],
+  });
+  fx.analysis.evidence.push({ id: 'M5', kind: 'component', label: 'retry', ref: null, url: null });
+  for (const file of fx.analysis.files) if (file.fileId === helper) file.componentId = 'M5';
+  fx.analysis.relationships.push({
+    from: http.id,
+    to: 'M5',
+    kind: 'imports',
+    evidence: fx.id.file('src/http/client.ts'),
+  });
+  return fx;
+}
+
+describe('map scene', () => {
+  it('comes right after why and marks the changed parts in the order the code scenes show them', async () => {
+    const fx = helperPart();
+    const storyboard = make(fx, 90);
+    expect(storyboard.scenes.slice(0, 2).map((s) => s.role)).toEqual(['mission', 'big-picture']);
+    expect(storyboard.scenes.filter((s) => s.role === 'big-picture')).toHaveLength(1);
+    const map = storyboard.scenes[1]!;
+    // The first code scene shows the new helper, so its part is marked first.
+    expect(codeScenesOf(storyboard)[0]!.visual).toMatchObject({ ref: { path: 'src/http/retry.ts' } });
+    expect(map.visual).toEqual({
+      type: 'map',
+      marks: [
+        { id: 'M5', beat: 0 },
+        { id: fx.id.component('http'), beat: 0 },
+      ],
+    });
+    expect(lines(map)).toEqual([
+      'The change sits in the retry module and the http module.',
+      'The http module uses the retry module.',
+    ]);
+    expect(await expectCleanStoryboard(fx.deps, storyboard)).toEqual([]);
+  });
+
+  it('names the unchanged code that the change uses', async () => {
+    const fx = retryFixture();
+    fx.analysis.size = 'm';
+    for (const [id, name] of [
+      ['N1', 'settings'],
+      ['N2', 'clock'],
+    ] as const) {
+      const usedBy = [{ componentId: fx.id.component('http'), fileId: fx.id.file('src/http/client.ts') }];
+      fx.analysis.neighbours.push({ id, name, path: `src/${name}`, kind: 'module', usedBy });
+      fx.analysis.evidence.push({ id, kind: 'neighbour', label: name, ref: null, url: null });
+    }
+    const storyboard = make(fx, 100);
+    const map = storyboard.scenes[1]!;
+    expect(map.visual).toEqual({ type: 'map', marks: [{ id: fx.id.component('http'), beat: 0 }] });
+    expect(lines(map)).toEqual([
+      'The change sits in the http module.',
+      'It uses the settings and clock folders, which did not change.',
+    ]);
+    expect(await expectCleanStoryboard(fx.deps, storyboard)).toEqual([]);
+  });
+
+  it('gives a change that gets no map the overview after the reproduction, as before', () => {
+    // One part that changed and no unchanged code it uses: nothing to draw.
+    const storyboard = make(retryFixture());
+    expect(storyboard.scenes.some((s) => s.visual.type === 'map')).toBe(false);
+    expect(storyboard.scenes[1]!.role).toBe('big-picture');
   });
 });
 

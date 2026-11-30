@@ -98,3 +98,14 @@ export function buildMap(
 export function isDrawable(map: ChangeMap): boolean {
   return map.boxes.length >= 2 && map.arrows.length > 0;
 }
+
+/**
+ * Whether a video of this size opens with the map, right after why. The smallest changes never do, so
+ * they keep their length. A small one needs two changed parts on the map; a larger one needs a map with
+ * three boxes and two arrows, which one changed part that imports two others has too.
+ */
+export function mapOffered(analysis: Pick<Analysis, 'size'>, map: ChangeMap): boolean {
+  if (analysis.size === 'xs' || !isDrawable(map)) return false;
+  if (analysis.size === 's') return map.boxes.filter((box) => box.status !== 'unchanged').length >= 2;
+  return map.boxes.length >= 3 && map.arrows.length >= 2;
+}

@@ -181,14 +181,14 @@ describe('authoring guide', () => {
     );
     const at = [
       'mission',
+      'big-picture',
       'reproduction',
       'under-the-hood',
       'before-after',
       'proof',
-      'big-picture',
       'review',
     ].map((role) => arc.indexOf(`. ${role}:`));
-    // The key change comes before the overview, and there is no recap at the end.
+    // The map comes right after why, when the pack has one, and there is no recap at the end.
     expect(arc).not.toContain('. conclusion:');
     expect(at.every((position) => position >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -202,10 +202,10 @@ describe('authoring guide', () => {
   });
 
   it('is short enough to send with every request', () => {
-    // 2591 words today. Saying what the change does not do, the kinds of filler and "the notes" on
-    // screen added 73 to the 2422 before it. The rule on a stated scope added about 40 more, and the
-    // map visual about 55.
-    expect(countWords(AUTHORING_GUIDE)).toBeLessThan(2600);
+    // 2610 words today. Saying what the change does not do, the kinds of filler and "the notes" on
+    // screen added 73 to the 2422 before it. The rule on a stated scope added about 40 more, the map
+    // visual about 55, and the map as the second scene about 20.
+    expect(countWords(AUTHORING_GUIDE)).toBeLessThan(2625);
   });
 
   it('states every limit that the validator enforces', () => {

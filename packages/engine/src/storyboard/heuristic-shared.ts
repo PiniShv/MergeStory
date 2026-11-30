@@ -77,12 +77,12 @@ const KIND_NOUN: Record<ComponentKind, string> = {
   infra: 'infrastructure code',
 };
 
-export function componentName(ctx: Ctx, component: Component): string {
+export function componentName(ctx: Ctx, component: Pick<Component, 'name'>): string {
   return safeText(ctx, component.name) ?? 'this part';
 }
 
 /** "the http module", "the docs", "the project files". */
-export function componentPhrase(ctx: Ctx, component: Component): string {
+export function componentPhrase(ctx: Ctx, component: Pick<Component, 'name' | 'kind'>): string {
   const name = componentName(ctx, component);
   const lower = name.toLowerCase();
   // A component named after its own kind ("api" of kind api) is "the api code", not "the api API code".

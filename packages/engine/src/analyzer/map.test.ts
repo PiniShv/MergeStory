@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Analysis, Component, Neighbour } from '../core/types.ts';
 import { sampleAnalysis } from '../testing/sample-change.ts';
-import { buildMap, isDrawable } from './map.ts';
+import { buildMap, isDrawable, mapOffered } from './map.ts';
 
 function component(id: string, name: string, extra: Partial<Component> = {}): Component {
   return {
@@ -128,5 +128,36 @@ describe('buildMap', () => {
         buildMap(analysisWith([component('M1', 'api')], { neighbours: [neighbour('N1', 'db', ['M1'])] })),
       ),
     ).toBe(true);
+  });
+});
+
+describe('mapOffered', () => {
+  const twoParts = analysisWith([component('M1', 'api'), component('M2', 'db')], {
+    relationships: [{ from: 'M1', to: 'M2', kind: 'imports', evidence: 'F1' }],
+  });
+  const onePartTwoUses = analysisWith([component('M1', 'api')], {
+    neighbours: [neighbour('N1', 'db', ['M1']), neighbour('N2', 'auth', ['M1'])],
+  });
+
+  it('never opens the smallest videos with a map', () => {
+    expect(mapOffered({ size: 'xs' }, buildMap(twoParts))).toBe(false);
+  });
+
+  it('opens a small video with a map only when two parts changed', () => {
+    expect(mapOffered({ size: 's' }, buildMap(twoParts))).toBe(true);
+    expect(mapOffered({ size: 's' }, buildMap(onePartTwoUses))).toBe(false);
+  });
+
+  it('opens a larger video with a map of three boxes and two arrows, also for one changed part', () => {
+    for (const size of ['m', 'l', 'xl'] as const) {
+      expect(mapOffered({ size }, buildMap(onePartTwoUses))).toBe(true);
+      expect(mapOffered({ size }, buildMap(twoParts))).toBe(false);
+    }
+  });
+
+  it('never offers a map that cannot be drawn', () => {
+    expect(
+      mapOffered({ size: 'm' }, buildMap(analysisWith([component('M1', 'api'), component('M2', 'db')]))),
+    ).toBe(false);
   });
 });
