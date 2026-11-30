@@ -316,7 +316,11 @@ function resolveImport(importer: string, { spec }: ImportOf<'js'>, index: Import
     for (const [name, dir] of index.packageDirs) {
       if (spec === name || spec.startsWith(`${name}/`)) {
         const sub = spec.slice(name.length).replace(/^\//, '');
-        const hit = index.firstKnown(jsCandidates(joinPosix(dir, 'src', sub || 'index')));
+        // A package keeps its code in src/ or in its own folder.
+        const hit = index.firstKnown([
+          ...jsCandidates(joinPosix(dir, 'src', sub || 'index')),
+          ...jsCandidates(joinPosix(dir, sub || 'index')),
+        ]);
         return [hit ?? joinPosix(dir, 'src', sub || 'index')];
       }
     }

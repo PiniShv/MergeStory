@@ -273,6 +273,7 @@ describe('loadResolverOptions', () => {
   const load = (overrides: Partial<Parameters<typeof loadResolverOptions>[0]> = {}) =>
     loadResolverOptions({
       componentPaths: ['packages/a', 'packages/b', 'packages/c', 'packages/d', 'services/api', 'src'],
+      paths: [],
       languages: new Set(['js', 'go']),
       isExcluded: () => false,
       readHead: async (path) => files[path] ?? null,
@@ -339,5 +340,105 @@ describe('loadResolverOptions', () => {
         },
       }),
     ).rejects.toThrow('cancelled');
+  });
+
+  describe('workspaces that the change does not touch', () => {
+    const manifests: Record<string, string> = {
+      'packages/api/package.json': '{"name":"@acme/api"}',
+      'packages/db/package.json': '{"name":"@acme/db"}',
+      'apps/web/package.json': '{"name":"@acme/web"}',
+      'go.mod': 'module example.com/root\n',
+      'services/billing/go.mod': 'module example.com/billing\n',
+    };
+    const recording = (asked: string[]) => async (path: string) => {
+      asked.push(path);
+      return manifests[path] ?? null;
+    };
+
+    it('reads the listed manifests of other workspaces, after those of the change', async () => {
+      const asked: string[] = [];
+      const { packageDirs, skipped } = await load({
+        componentPaths: ['packages/api'],
+        // Not workspaces: a top folder, and a folder inside a package.
+        paths: [
+          'apps/web/package.json',
+          'docs/package.json',
+          'packages/api/package.json',
+          'packages/db/nested/package.json',
+          'packages/db/package.json',
+          'packages/db/src/index.ts',
+        ],
+        languages: new Set(['js']),
+        readHead: recording(asked),
+      });
+      expect(asked).toEqual([
+        'packages/api/package.json',
+        'apps/web/package.json',
+        'packages/db/package.json',
+      ]);
+      expect([...packageDirs]).toEqual([
+        ['@acme/api', 'packages/api'],
+        ['@acme/web', 'apps/web'],
+        ['@acme/db', 'packages/db'],
+      ]);
+      expect(skipped).toBe(0);
+    });
+
+    it('reads the Go modules of other workspaces too', async () => {
+      const { goModules } = await load({
+        componentPaths: ['services/api'],
+        paths: ['services/billing/go.mod'],
+        languages: new Set(['go']),
+        readHead: recording([]),
+      });
+      expect(goModules).toEqual([
+        { module: 'example.com/root', dir: '' },
+        { module: 'example.com/billing', dir: 'services/billing' },
+      ]);
+    });
+
+    it('never asks for an excluded manifest that the listing shows', async () => {
+      const asked: string[] = [];
+      await load({
+        componentPaths: [],
+        paths: ['apps/web/package.json', 'packages/db/package.json'],
+        languages: new Set(['js']),
+        isExcluded: (path) => path === 'packages/db/package.json',
+        readHead: recording(asked),
+      });
+      expect(asked).toEqual(['apps/web/package.json']);
+    });
+
+    it('keeps the workspaces of the change when the cap leaves others out, and counts those', async () => {
+      const asked: string[] = [];
+      const others = Array.from(
+        { length: 14 },
+        (_, i) => `packages/p${String(i).padStart(2, '0')}/package.json`,
+      );
+      const { skipped } = await load({
+        componentPaths: ['packages/zz'],
+        paths: others,
+        languages: new Set(['js']),
+        readHead: recording(asked),
+      });
+      expect(asked).toHaveLength(12);
+      expect(asked[0]).toBe('packages/zz/package.json');
+      expect(skipped).toBe(3);
+    });
+  });
+});
+
+describe('a package imported by its name', () => {
+  it('is found in src/ first, then in its own folder', () => {
+    const resolver = new ImportResolver({
+      knownPaths: ['packages/utils/index.ts', 'packages/db/index.ts', 'packages/db/src/index.ts'],
+      packageDirs: new Map([
+        ['@acme/utils', 'packages/utils'],
+        ['@acme/db', 'packages/db'],
+      ]),
+    });
+    const from = 'packages/api/src/x.ts';
+    expect(resolver.resolve(from, { lang: 'js', spec: '@acme/utils' })).toEqual(['packages/utils/index.ts']);
+    expect(resolver.resolve(from, { lang: 'js', spec: '@acme/db' })).toEqual(['packages/db/src/index.ts']);
   });
 });

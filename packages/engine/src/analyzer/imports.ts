@@ -69,8 +69,10 @@ export class ImportResolver implements ImportIndex {
 }
 
 export interface ResolverOptionsInput {
-  /** Directories of the components of the change; the workspace ones among them are looked at. */
+  /** Directories of the components of the change; the workspace ones among them are read first. */
   componentPaths: readonly string[];
+  /** Every file path at head that the source listed: the other workspaces with a manifest are read after them. */
+  paths: readonly string[];
   /** Which manifests are worth reading: package.json for "js", go.mod for "go". */
   languages: ReadonlySet<ImportLang>;
   /** A workspace manifest need not be part of the change, so no changed file carries a verdict for it: this decides whether it is asked for at all. */
@@ -80,19 +82,39 @@ export interface ResolverOptionsInput {
   concurrency: number;
 }
 
+/** The workspace folders that the listing shows with a manifest of these languages, in code-point order. */
+function listedWorkspaces(paths: readonly string[], languages: ReadonlySet<ImportLang>): string[] {
+  const manifests = new Set([
+    ...(languages.has('js') ? ['package.json'] : []),
+    ...(languages.has('go') ? ['go.mod'] : []),
+  ]);
+  const dirs = new Set<string>();
+  for (const path of paths) {
+    const slash = path.lastIndexOf('/');
+    const dir = path.slice(0, slash);
+    if (slash > 0 && manifests.has(path.slice(slash + 1)) && isWorkspaceDir(dir)) dirs.add(dir);
+  }
+  return [...dirs].sort(compareOrdinal);
+}
+
 /**
- * Workspace package names and Go modules, read from the manifests of the workspace directories.
+ * Workspace package names and Go modules, read from the manifests of the workspace directories: those of
+ * the change first, then the other listed ones, so a change can import an unchanged package by its name.
  * The results follow the order of the directories, so the same change always resolves the same way;
- * when two workspaces share a package name, the first one keeps it.
+ * when two workspaces share a package name, the first one keeps it. `skipped` counts the workspaces
+ * that the cap on reads left out.
  */
 export async function loadResolverOptions(
   input: ResolverOptionsInput,
-): Promise<Required<Pick<ResolverOptions, 'goModules' | 'packageDirs'>>> {
+): Promise<Required<Pick<ResolverOptions, 'goModules' | 'packageDirs'>> & { skipped: number }> {
   const { readHead, concurrency } = input;
-  const dirs = input.componentPaths
-    .filter(isWorkspaceDir)
-    .filter((p) => !input.isExcluded(`${p}/package.json`) && !input.isExcluded(`${p}/go.mod`))
-    .slice(0, MAX_WORKSPACE_READS);
+  const candidates = [
+    ...new Set([
+      ...input.componentPaths.filter(isWorkspaceDir),
+      ...listedWorkspaces(input.paths, input.languages),
+    ]),
+  ].filter((p) => !input.isExcluded(`${p}/package.json`) && !input.isExcluded(`${p}/go.mod`));
+  const dirs = candidates.slice(0, MAX_WORKSPACE_READS);
   const [names, modules] = await Promise.all([
     input.languages.has('js')
       ? mapLimit(dirs, concurrency, async (dir) => {
@@ -118,5 +140,5 @@ export async function loadResolverOptions(
   });
   const goDirs = ['', ...dirs];
   const goModules = modules.flatMap((module, i) => (module ? [{ module, dir: goDirs[i] as string }] : []));
-  return { goModules, packageDirs };
+  return { goModules, packageDirs, skipped: candidates.length - dirs.length };
 }

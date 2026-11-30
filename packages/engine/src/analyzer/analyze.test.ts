@@ -603,6 +603,17 @@ describe('analyze: neighbours', () => {
     expect(analysis.relationships).toEqual([]);
   });
 
+  it('finds an unchanged workspace package that the change imports by its name', async () => {
+    const { analysis } = await run(
+      [{ path: 'packages/api/src/x.ts', base: null, head: importing(['@acme/db']) }],
+      {
+        unchanged: { 'packages/db/package.json': '{"name":"@acme/db"}\n', 'packages/db/src/index.ts': ONE },
+      },
+    );
+    expect(analysis.neighbours.map((n) => [n.id, n.path])).toEqual([['N1', 'packages/db']]);
+    expect(analysis.neighbours[0]!.usedBy).toEqual([{ componentId: 'M1', fileId: 'F1' }]);
+  });
+
   it('never shows a folder that holds a changed part as unchanged', async () => {
     const { analysis } = await run([{ path: 'src/api/x.ts', base: null, head: importing(['../config']) }], {
       unchanged: { 'src/config.ts': ONE },

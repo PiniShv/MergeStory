@@ -80,7 +80,8 @@ reproduction. Under `--max-duration`, the map is the first scene to go after a r
 
 A map shows only what the imports of the changed files prove. It does not show code that calls the changed
 parts, links that are not imports (HTTP calls, queues, events), anything more than one step away, or whether an
-arrow is new. In a monorepo each package is one part, so a change inside one package gets no map.
+arrow is new. In a monorepo each package is one part, so the map of a change inside one package shows only
+the other packages that it imports.
 
 When the PR text, the task, the notes or an issue says what the change does not do (out of scope, a
 follow-up, a known limit), the video says it once, in the review scene or as the last line of the mission,
