@@ -6,6 +6,13 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Added:** a `map` visual. The engine draws it from the analysis: the changed parts and the unchanged
+  code that they import, with an arrow for each import. Every box looks the same at first, then the
+  storyboard's `marks` give each changed part its colour and pill in turn, and a legend says what the
+  colours and arrows mean. A writer only chooses the order and the timing of the marks, so the map shows
+  nothing that the analysis cannot prove. See [storyboard.md](docs/storyboard.md#visuals).
+- **Changed:** an `architecture` node that is unchanged needs evidence too (an `N` id, or the file that
+  imports it). Without it, `validate` warns with `no-evidence`, as it already did for a changed node.
 - **Added:** the analysis lists unchanged code that the change uses: each folder that a changed file
   imports and that no changed part owns, one step away. Each one gets an evidence id (`N1`, `N2`, ... at
   most eight, the most imported first) and a "Neighbours" section in `evidence.md` that names the changed

@@ -4,8 +4,10 @@
  * and every string that reaches the screen is masked first.
  */
 import { cleanLabel, findEvidence } from '../analyzer/evidence.ts';
+import { buildMap, isDrawable } from '../analyzer/map.ts';
 import { type Config, QUALITY_PRESETS } from '../core/config.ts';
 import type { RunContext } from '../core/context.ts';
+import { MAP_AREA } from '../core/diagram-metrics.ts';
 import { assertNotAborted, MergeStoryError } from '../core/errors.ts';
 import { changeLabelOf, commitTextOf, repoLabelOf } from '../core/labels.ts';
 import { shownName } from '../core/media-probe.ts';
@@ -18,6 +20,7 @@ import {
   scenePanelStarts,
 } from '../core/recording-frames.ts';
 import type {
+  ArchitectureResolved,
   BadgeKind,
   BeforeAfterResolved,
   ChecklistResolved,
@@ -319,6 +322,48 @@ function shownLog(
 }
 
 type FilesVisual = Extract<Visual, { type: 'files' }>;
+type MapVisual = Extract<Visual, { type: 'map' }>;
+
+/**
+ * A map is a diagram drawn from the analysis: every box and arrow comes from it, and the storyboard
+ * only says when each changed box is marked. A map too small to say anything shows the changed files.
+ */
+function resolveMap(
+  visual: MapVisual,
+  env: Environment,
+  scrub: Scrubber,
+): ArchitectureResolved | FilesResolved {
+  const map = buildMap(env.analysis);
+  if (!isDrawable(map)) return resolveFiles({ type: 'files', highlightPaths: [], caption: null }, env, scrub);
+  const layout = layoutArchitecture(
+    {
+      type: 'architecture',
+      direction: 'LR',
+      nodes: map.boxes.map((box) => ({
+        id: box.id,
+        label: scrub.text(box.name),
+        detail: box.path === box.name || box.path === '.' ? null : scrub.text(box.path),
+        kind: box.kind,
+        status: box.status,
+        beat: 0,
+        evidence: [],
+      })),
+      edges: map.arrows.map((arrow) => ({
+        from: arrow.from,
+        to: arrow.to,
+        label: null,
+        status: 'unchanged',
+        beat: 0,
+      })),
+    },
+    MAP_AREA,
+  );
+  const changed = new Set(map.boxes.filter((box) => box.status !== 'unchanged').map((box) => box.id));
+  const marks = visual.marks
+    .filter((mark) => changed.has(mark.id))
+    .map((mark) => ({ id: mark.id, beat: beatIndex(mark.beat) }));
+  return { type: 'architecture', ...layout, marks };
+}
 
 function resolveFiles(visual: FilesVisual, env: Environment, scrub: Scrubber): FilesResolved {
   const { changeSet, analysis } = env;
@@ -589,6 +634,8 @@ async function resolveVisual(
         visual: { type: 'architecture', ...layoutArchitecture(clean) },
       };
     }
+    case 'map':
+      return { ...base, visual: resolveMap(visual, env, scrub) };
     case 'flow':
       return {
         ...base,
@@ -791,6 +838,7 @@ function citedEvidence(scene: Scene): string[] {
   const ids = scene.narration.flatMap((line) => line.evidence);
   const visual = scene.visual;
   if (visual.type === 'architecture') ids.push(...visual.nodes.flatMap((n) => n.evidence));
+  else if (visual.type === 'map') ids.push(...visual.marks.map((mark) => mark.id));
   else if (visual.type === 'flow') ids.push(...visual.steps.flatMap((s) => s.evidence));
   else if (visual.type === 'checklist') ids.push(...visual.items.flatMap((i) => i.evidence));
   return ids;

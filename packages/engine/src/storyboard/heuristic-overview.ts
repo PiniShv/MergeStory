@@ -1,4 +1,5 @@
 /** The big picture scene: a diagram when components are connected, the list of files when they are not. */
+import { NODE_KIND } from '../analyzer/map.ts';
 import { STORYBOARD_LIMITS as LIMITS, type Scene } from '../core/storyboard-schema.ts';
 import { countWords, naturalList, plural } from '../core/text.ts';
 import type { Component } from '../core/types.ts';
@@ -11,7 +12,6 @@ import {
   fileBrief,
   fileClause,
   meaningfulComponents,
-  NODE_KIND,
   scene,
   sizeText,
   topFiles,

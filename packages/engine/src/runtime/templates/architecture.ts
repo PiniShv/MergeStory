@@ -1,4 +1,7 @@
-/** Architecture diagram: node cards pop in on their beats, edges draw in, new edges carry data packets. */
+/**
+ * Architecture diagram: node cards pop in on their beats, edges draw in, new edges carry data packets.
+ * A map (a diagram with marks) first draws every box alike, then marks the changed ones in turn.
+ */
 import {
   DETAIL_LINE_HEIGHT,
   DIAGRAM_AREA,
@@ -11,6 +14,8 @@ import {
   fontsForScale,
   LABEL_LINE_HEIGHT,
   LABEL_SPACING_EM,
+  MAP_AREA,
+  MAP_LEGEND_H,
   NODE_ICON,
   NODE_ICON_GAP,
   NODE_PAD_LEFT,
@@ -31,6 +36,9 @@ const ARROW_LEN = 18;
 const PACKET_SECONDS = 3.6;
 const PACKET_PERIOD = 1.2;
 const DRAW_SECONDS = 0.7;
+/** On a map: time between two arrows, and between two marks on the same beat. */
+const MAP_ARROW_STEP = 0.1;
+const MARK_STEP = 0.3;
 
 export interface PathPoint {
   x: number;
@@ -429,6 +437,24 @@ const ARCH_CSS = `
   background: var(--status);
   box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--status) 80%, transparent);
 }
+.ms-arch__legend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: ${MAP_LEGEND_H}px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ms-arch__key { display: inline-flex; align-items: center; gap: 12px; }
+.ms-arch__swatch { width: 20px; height: 20px; border-radius: 7px; background: var(--status-soft); box-shadow: 0 0 0 2px var(--status); }
+.ms-arch__key.ms-status-unchanged .ms-arch__swatch { background: var(--surface-2); box-shadow: 0 0 0 1.5px var(--border-2); }
+.ms-arch__legend-line { stroke: var(--text-3); stroke-width: 3; }
 `;
 
 type Node = ArchitectureResolved['nodes'][number];
@@ -437,8 +463,9 @@ type Edge = ArchitectureResolved['edges'][number];
 export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visual, ctx) => {
   css('architecture', ARCH_CSS);
   const { sw } = ctx;
+  const { marks } = visual;
   const bounds = layoutBounds(visual);
-  const fit = fitLayout(bounds, DIAGRAM_AREA);
+  const fit = fitLayout(bounds, marks ? MAP_AREA : DIAGRAM_AREA);
   const { scale } = fit;
   const boxW = bounds.maxX - bounds.minX;
   const boxH = bounds.maxY - bounds.minY;
@@ -469,10 +496,11 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
   });
   layer.append(svg);
 
-  // Nodes.
+  // Nodes. A map draws its boxes in from left to right.
   const rects = new Map<string, Rect>();
   const nodeStart = new Map<string, number>();
-  const nodes = ctx.withStarts(visual.nodes, 0.12).map((node: Node & { start: number }) => {
+  const order = marks ? [...visual.nodes].sort((a, b) => a.x - b.x || a.y - b.y) : visual.nodes;
+  const nodes = ctx.withStarts(order, 0.12).map((node: Node & { start: number }) => {
     const rect = {
       x: node.x - node.w / 2 - bounds.minX,
       y: node.y - node.h / 2 - bounds.minY,
@@ -494,6 +522,7 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
       textBox,
     );
     const glow = node.status === 'unchanged' ? null : h('div', { class: 'ms-arch__glow' });
+    const pill = pillText ? h('div', { class: 'ms-arch__pill', text: pillText }) : null;
     const el = h(
       'div',
       {
@@ -511,14 +540,27 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
       },
       glow,
       card,
-      pillText ? h('div', { class: 'ms-arch__pill', text: pillText }) : null,
+      pill,
     );
     layer.append(el);
-    return { el, glow, card, textBox, labelEl, detailEl, plan: text, start: node.start };
+    return {
+      el,
+      glow,
+      pill,
+      card,
+      textBox,
+      labelEl,
+      detailEl,
+      plan: text,
+      start: node.start,
+      id: node.id,
+      status: node.status,
+    };
   });
+  const boxesIn = Math.max(0, ...nodes.map((n) => n.start)) + 0.35;
 
   // Edges.
-  const edges = ctx.withStarts(visual.edges, 0.15).flatMap((edge: Edge & { start: number }) => {
+  const edges = ctx.withStarts(visual.edges, 0.15).flatMap((edge: Edge & { start: number }, index) => {
     const fromRect = rects.get(edge.from);
     const toRect = rects.get(edge.to);
     if (!fromRect || !toRect) return [];
@@ -536,11 +578,10 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
     const full = roundedPath(points);
     const drawn = roundedPath(trimEnd(points, ARROW_LEN - 6));
     const tip = full.at(full.length);
-    const start = Math.max(
-      edge.start,
-      (nodeStart.get(edge.from) ?? 0) + 0.35,
-      (nodeStart.get(edge.to) ?? 0) + 0.35,
-    );
+    // On a map every arrow follows the boxes, so the whole system is drawn before anything is marked.
+    const start = marks
+      ? boxesIn + index * MAP_ARROW_STEP
+      : Math.max(edge.start, (nodeStart.get(edge.from) ?? 0) + 0.35, (nodeStart.get(edge.to) ?? 0) + 0.35);
 
     const path = s('path', { class: `ms-arch__line ms-arch__line--${edge.status}`, d: drawn.d });
     if (edge.status !== 'removed') path.setAttribute('pathLength', '1');
@@ -581,6 +622,21 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
     return [{ edge, path, head, packets, label, full, start }];
   });
 
+  // A mark never starts before the last arrow has drawn, and marks on one beat come one after another.
+  const markAt = new Map<string, number>();
+  if (marks) {
+    const drawn = Math.max(boxesIn, ...edges.map((e) => e.start + DRAW_SECONDS));
+    let previous = Number.NEGATIVE_INFINITY;
+    for (const mark of ctx.withStarts(marks, MARK_STEP).sort((a, b) => a.start - b.start)) {
+      if (markAt.has(mark.id)) continue;
+      previous = Math.max(mark.start, drawn, previous + MARK_STEP);
+      markAt.set(mark.id, previous);
+    }
+  }
+  const firstMark = Math.min(...markAt.values());
+  const legend = marks ? mapLegend(visual.nodes) : null;
+  if (legend) root.append(legend);
+
   return {
     root,
     /**
@@ -595,8 +651,26 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
     update(t) {
       for (const n of nodes) {
         pop(sw, n.el, enter(t, n.start, 0.6, ease.linear), 0.88);
-        if (n.glow) sw.opacity(n.glow, lerp(1, 0.55, enter(t, n.start + 0.35, 0.9)));
+        if (!marks) {
+          if (n.glow) sw.opacity(n.glow, lerp(1, 0.55, enter(t, n.start + 0.35, 0.9)));
+          continue;
+        }
+        // On a map a changed box looks like the others until its mark, then gets its colour, glow and pill.
+        const at = markAt.get(n.id) ?? Number.POSITIVE_INFINITY;
+        const marked = t >= at;
+        if (n.status !== 'unchanged') {
+          for (const status of [n.status, 'unchanged'] as const) {
+            const on = (status !== 'unchanged') === marked;
+            sw.toggle(n.el, `ms-arch__node--${status}`, on);
+            sw.toggle(n.el, `ms-status-${status}`, on);
+          }
+          if (n.pill) pop(sw, n.pill, enter(t, at, 0.45), 0.6);
+          if (n.glow) sw.opacity(n.glow, enter(t, at, 0.35) * lerp(1, 0.55, enter(t, at + 0.35, 0.9)));
+        }
+        // After the first mark, the boxes that are not marked step back a little.
+        sw.opacity(n.card, marked ? 1 : lerp(0.84, 0.62, enter(t, firstMark, 0.5)));
       }
+      if (legend) sw.opacity(legend, enter(t, nodes[0]?.start ?? 0, 0.5));
       for (const e of edges) {
         const p = enter(t, e.start, DRAW_SECONDS, ease.inOutCubic);
         if (e.edge.status === 'removed') {
@@ -630,6 +704,37 @@ export const architectureTemplate: TemplateFactory<ArchitectureResolved> = (visu
     },
   };
 };
+
+/** What the colours and arrows of a map mean, for the kinds of box it shows. Engine text, true by construction. */
+const LEGEND: { status: Node['status']; text: string }[] = [
+  { status: 'added', text: 'New' },
+  { status: 'modified', text: 'Changed' },
+  { status: 'removed', text: 'Removed' },
+  { status: 'unchanged', text: 'Unchanged code that this change imports' },
+];
+
+function mapLegend(nodes: readonly Node[]): HTMLElement {
+  const shown = new Set(nodes.map((node) => node.status));
+  const arrow = s(
+    'svg',
+    { width: 34, height: 14, viewBox: '0 0 34 14' },
+    s('path', { class: 'ms-arch__legend-line', d: 'M0 7H23' }),
+    s('path', { class: 'ms-arch__head--unchanged', d: 'M34 7L22 1V13Z' }),
+  );
+  return h(
+    'div',
+    { class: 'ms-arch__legend' },
+    ...LEGEND.filter((key) => shown.has(key.status)).map((key) =>
+      h(
+        'span',
+        { class: `ms-arch__key ms-status-${key.status}` },
+        h('span', { class: 'ms-arch__swatch' }),
+        h('span', { text: key.text }),
+      ),
+    ),
+    h('span', { class: 'ms-arch__key' }, arrow, h('span', { text: 'Arrows: imports' })),
+  );
+}
 
 interface NodeParts {
   el: HTMLElement;

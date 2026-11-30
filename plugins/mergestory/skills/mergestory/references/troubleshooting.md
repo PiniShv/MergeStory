@@ -55,7 +55,8 @@ wanted is gone:
 | `code-ref-out-of-range` | The lines do not exist in the file. The visual became the changed-files overview. | Copy the line numbers from the hunk in `evidence.md`. |
 | `code-ref-unreadable` | The file could not be read at that side. For a code visual this is an error. | Use the other side or another file. If no code can be shown, use a visual without code and do not walk through that file's code in the narration. |
 | `diff-too-tall` | A diff view needs more than 18 rows, because it shows the removed lines too. This is an error. | Use the range the message names, and describe only lines that are on screen. Or set `mode` to `snippet`, which shows no removed lines, and do not describe the removed lines. |
-| `no-evidence` | A new or changed node, step or item cites no valid evidence. | Cite an `M`, `F`, `S` or `R` id. |
+| `no-evidence` | A node, step or item cites no valid evidence. | Cite an `M`, `N`, `F`, `S` or `R` id. |
+| `map-mark-unchanged` | A map marks unchanged code (an `N` id). The mark was dropped. | Mark only changed parts (`M` ids). |
 | `recording-unknown` | A before and after panel names a recording that was not supplied. The panel shows its bullets instead. | Use an `RC` id from `evidence.md`. |
 | `recording-trim-out-of-range` | A recording `trim` reached outside the clip. It was cut to fit. | Check the part that is shown. |
 | `recording-too-long` | A recording scene would show more than 20 seconds. The clip was shortened from its end. | Pick the part that matters with `trim`. |

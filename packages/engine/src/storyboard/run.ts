@@ -5,6 +5,7 @@
 
 import { findEvidence } from '../analyzer/evidence.ts';
 import { targetDuration } from '../analyzer/index.ts';
+import { buildMap, type ChangeMap } from '../analyzer/map.ts';
 import type { Config } from '../core/config.ts';
 import { changeLabelOf } from '../core/labels.ts';
 import { isShowable } from '../core/path-policy.ts';
@@ -191,6 +192,8 @@ export class Run {
   /** Lower-case code and file paths of the visible files. */
   readonly codeText: string;
   readonly refs: RefResolver;
+  /** The boxes and arrows that a map visual draws. */
+  readonly map: ChangeMap;
   /** The storyboard is the offline one, written in English by MergeStory itself. */
   readonly offline: boolean;
   /** The change was joined from several sources. */
@@ -227,6 +230,7 @@ export class Run {
       deps.analysis.symbols.map((symbol) => symbol.name),
     );
     this.refs = createRefResolver(deps.changeSet.files, deps.reader);
+    this.map = buildMap(deps.analysis);
   }
 
   error(path: string, code: IssueCode, message: string): void {
