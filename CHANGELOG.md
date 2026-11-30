@@ -58,6 +58,7 @@ All notable changes to MergeStory are listed here, newest first.
   Safari's recorders write it, and a clip cut without re-encoding are refused too). For any other clip
   the run stops and says why; the region can still be hidden for the whole clip. The check knows the
   files that recorders and FFmpeg write, not files built by hand to fool players.
+- **Fixed:** the voice reads an issue key such as ABC12-4567 as a name, not as a range.
 
 ### Docs
 
