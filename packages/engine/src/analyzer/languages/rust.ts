@@ -142,7 +142,8 @@ function resolveImport(importer: string, ref: ImportOf<'rs'>, index: ImportIndex
       const crate = /^(?:crates|packages|libs)\/([^/]+)\/Cargo\.toml$/.exec(p)?.[1];
       if (crate?.replace(/-/g, '_') === head) {
         const src = `${p.split('/').slice(0, 2).join('/')}/src`;
-        return pick(toFiles(src, parts.slice(1)), src, parts[1]);
+        // An item of the crate ("use net_util::Thing") or a grouped use ("use net_util::{a, b}") lives in its lib.rs.
+        return pick([...toFiles(src, parts.slice(1)), `${src}/lib.rs`], src, parts[1]);
       }
     }
   }

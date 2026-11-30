@@ -342,6 +342,8 @@ describe('GitHubSource', () => {
     expect(serialised).not.toContain('private note');
     expect(changeSet.repoContext.tree).not.toContain('.env');
     expect(changeSet.repoContext.tree.some((entry) => entry.startsWith('internal'))).toBe(false);
+    expect(changeSet.repoContext.paths).not.toContain('.env');
+    expect(changeSet.repoContext.paths.some((path) => path.startsWith('internal'))).toBe(false);
     expect(await reader.readFile('.env', 'head')).toBeNull();
     expect(await reader.readFile('internal/notes.md', 'head')).toBeNull();
   });

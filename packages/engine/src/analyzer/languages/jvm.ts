@@ -4,7 +4,7 @@
  * that name a route). C# has no import support.
  */
 import { blockEnd, nestingDepths, type ScanProfile } from '../scan.ts';
-import { C_COMMENTS, matchAll, symbolEmitter } from './shared.ts';
+import { C_COMMENTS, inOneComponent, matchAll, symbolEmitter } from './shared.ts';
 import type { ImportOf, ImportSupport, LanguageSupport, SymbolDetector } from './types.ts';
 
 const PROFILE: ScanProfile = { lineComments: ['//'], blockComments: true, tripleQuotes: true };
@@ -157,8 +157,7 @@ const IMPORTS: ImportSupport<ImportOf<'jvm'>> = {
           (p) => p === `${rel}${ext}` || p.endsWith(`/${rel}${ext}`),
         ),
       );
-      // Two modules can hold the same class path. Guessing one would draw a link that may not exist.
-      if (hits.length > 0) return hits.length === 1 ? hits : [];
+      if (hits.length > 0) return inOneComponent(hits);
     }
     return [];
   },

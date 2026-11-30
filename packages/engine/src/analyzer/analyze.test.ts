@@ -586,6 +586,29 @@ describe('analyze: neighbours', () => {
     );
     expect(py.analysis.neighbours.map((n) => n.path)).toEqual(['app/services']);
   });
+
+  it('finds a folder imported through its index file, also when the tree excerpt lists folders', async () => {
+    const { analysis } = await run(
+      [
+        { path: 'src/api/routes.ts', base: null, head: importing(['../db', '../../lib']) },
+        { path: 'package.json', base: '{}\n', head: '{"name":"shop"}\n' },
+      ],
+      {
+        unchanged: { 'src/db/index.ts': ONE, 'lib/index.ts': ONE },
+        tree: ['lib/', 'package.json', 'src/', 'src/api/', 'src/db/'],
+      },
+    );
+    expect(analysis.neighbours.map((n) => n.path)).toEqual(['lib', 'src/db']);
+    // A folder is not a file at the root: no link to the project root component.
+    expect(analysis.relationships).toEqual([]);
+  });
+
+  it('never shows a folder that holds a changed part as unchanged', async () => {
+    const { analysis } = await run([{ path: 'src/api/x.ts', base: null, head: importing(['../config']) }], {
+      unchanged: { 'src/config.ts': ONE },
+    });
+    expect(analysis.neighbours).toEqual([]);
+  });
 });
 
 describe('analyze: key hunks', () => {

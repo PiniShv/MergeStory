@@ -140,7 +140,11 @@ function resolveImport(importer: string, ref: ImportOf<'py'>, index: ImportIndex
     roots.push(dir);
   } else {
     const pkg = packageRootOf(importer);
-    roots.push('', 'src', pkg, joinPosix(pkg, 'src'), importer.split('/')[0] ?? '');
+    const top = importer.split('/')[0] ?? '';
+    // A package folder is not on the import path: inside "app/", "import io" names the standard library.
+    // shortcut: a namespace package (no __init__.py) still counts as a root; read the path setup if that matters.
+    const topIsRoot = !index.known.has(`${top}/__init__.py`);
+    roots.push('', 'src', pkg, joinPosix(pkg, 'src'), ...(topIsRoot ? [top] : []));
   }
   const found: string[] = [];
   for (const root of [...new Set(roots)]) {

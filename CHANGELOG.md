@@ -10,10 +10,18 @@ All notable changes to MergeStory are listed here, newest first.
   imports and that no changed part owns, one step away. Each one gets an evidence id (`N1`, `N2`, ... at
   most eight, the most imported first) and a "Neighbours" section in `evidence.md` that names the changed
   files whose imports show it. A neighbour exists at head and is never a test, a document, a sensitive or
-  excluded path, or the root of the repository, so a diagram can show the context of a change and cite it.
+  excluded path, the root of the repository or a folder that holds a changed part, so a diagram can show
+  the context of a change and cite it. Not covered yet: an unchanged workspace package that the change
+  imports by its package name (for example `@acme/db`).
 - **Changed:** imports are resolved against every file at head, not only against the top of the tree. More
-  links between the changed parts are found as a result. A Java, Kotlin or PHP import that two files match
-  stays unresolved instead of taking the first one.
+  links between the changed parts are found as a result, also for a folder imported through its index file
+  (`../db`). A Java, Kotlin or PHP import that files in two different parts match stays unresolved instead of
+  taking the first one; files in one part (for example the source sets of one Kotlin module) count. A PHP
+  namespace prefers the file at its own path in any case (`App\Models\User` is `app/Models/User.php`). A
+  Python import inside a package no longer takes a standard library module (`io`, `types`) for a file of
+  that package. A Rust `use` of an item of another workspace crate, or a grouped `use`, finds its `lib.rs`.
+- **Changed:** a change set built by hand for the library needs the new `repoContext.paths`: every file path
+  at head, without sensitive and excluded paths. See [api.md](docs/api.md#library).
 - **Fixed:** the order of components, files, dependencies and risks no longer follows the language setting of
   the system. When two items tied (for example two folders with the same number of changed lines), a system
   with another language could put them the other way round, so the same change got different evidence ids
