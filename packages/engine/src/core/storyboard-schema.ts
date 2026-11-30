@@ -113,6 +113,20 @@ export const ArchitectureVisualSchema = z.object({
   ),
 });
 
+export const MapVisualSchema = z.object({
+  type: z.literal('map'),
+  marks: z
+    .array(
+      z.object({
+        id: z.string().describe('A changed part on the map: its component id, such as "M2".'),
+        beat,
+      }),
+    )
+    .describe(
+      'The changed parts in the order the video marks them. The engine draws the boxes and arrows from the analysis.',
+    ),
+});
+
 export const FlowVisualSchema = z.object({
   type: z.literal('flow'),
   actors: z.array(z.object({ id: z.string(), label: z.string(), kind: NodeKindSchema })),
@@ -329,6 +343,7 @@ export const VisualSchema = z.discriminatedUnion('type', [
   MissionVisualSchema,
   FilesVisualSchema,
   ArchitectureVisualSchema,
+  MapVisualSchema,
   FlowVisualSchema,
   CodeVisualSchema,
   BeforeAfterVisualSchema,
@@ -403,6 +418,7 @@ export const VISUAL_TYPES: readonly VisualType[] = [
   'mission',
   'files',
   'architecture',
+  'map',
   'flow',
   'code',
   'before-after',

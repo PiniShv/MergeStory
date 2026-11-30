@@ -199,7 +199,8 @@ never contains code.
 | `title` | A title card. | `kicker`, `heading`, `subheading`, `chips` |
 | `mission` | The problem and the goal, with up to 4 supporting points. | `problem`, `goal`, `points` |
 | `files` | The real list of changed files, with some paths emphasised. Use it when there is no structure worth drawing, and when only one component changed. | `highlightPaths`, `caption` |
-| `architecture` | Components and the links between them. Use it only when two or more components matter. Every edge must join two node ids that exist. | `direction` (`LR` or `TB`), `nodes`, `edges` |
+| `architecture` | Components and the links between them, drawn by the writer. Use it only when two or more components matter. Every edge must join two node ids that exist. | `direction` (`LR` or `TB`), `nodes`, `edges` |
+| `map` | The changed parts (without tests and docs) and the unchanged code that they import, drawn by the engine from the analysis: at most 5 changed parts and 9 boxes, with an arrow for each import. Every box looks the same at first; then each changed part is marked in turn with its colour and a NEW, CHANGED or REMOVED pill, and a legend says what the colours and arrows mean. `marks` lists the changed parts by component id (`M1`, ...), each on its beat. A mark on unchanged code (an `N` id) is dropped, and a changed part with no mark is marked on the last line. A map with fewer than two boxes or no arrow is replaced by the changed-files overview. An arrow means "uses", nothing more. | `marks` (`id`, `beat`) |
 | `flow` | A request or call that the code implements, as steps between actors. | `actors`, `steps` |
 | `code` | Real lines of code, highlighted line by line. | `ref`, `mode`, `focus`, `caption` |
 | `before-after` | Two panels. Each shows code, bullets, a screenshot, a recording or a terminal. A panel has a `kind`, and a `recording` panel names its clip in `recordingId`. A `screenshot` panel can have `highlights`. | `before`, `after`, `caption` |
@@ -215,7 +216,8 @@ never contains code.
 
 An architecture node has a `kind` (`service`, `module`, `ui`, `api`, `database`, `queue`, `external`,
 `file`, `test`, `config`, `user` or `cli`) and a `status` (`added`, `modified`, `removed` or `unchanged`).
-A node, step or item that is new or changed should cite evidence, or the checker warns.
+A node of an `architecture` visual should cite evidence, an unchanged one too (an `N` id, or the file that
+imports it), or the checker warns. So should a step and a checklist item.
 
 **Beats.** Anything that appears while a scene plays has a `beat`: the 0-based index of the narration line
 on which it appears. After speech exists, every beat gets an exact time, so the picture follows the voice.
@@ -380,7 +382,8 @@ a required text (a title, a heading or the summary) with nothing in it. These ar
 | `code-ref-unreadable` | The file could not be read at that side. In a storyboard that an agent or a person wrote, this is an error for a code visual: rewrite the scene. Otherwise the visual was replaced by the changed-files overview, or the reference was removed. |
 | `code-ref-out-of-range` | The lines are outside the file. The visual was replaced by the changed-files overview, or the reference was removed. |
 | `diff-too-tall` | The diff view needs more than 18 rows. In a storyboard that an agent or a person wrote, this is an error that names a range that fits. Otherwise the range was shortened, or switched to `snippet`. |
-| `no-evidence` | A new or changed node, step or item cites no valid evidence. |
+| `no-evidence` | A node, step or item cites no valid evidence. |
+| `map-mark-unchanged` | A `map` visual marks unchanged code (an `N` id). Only changed parts are marked, so the mark was dropped. |
 | `visual-fallback` | A visual had nothing to show and was replaced by the changed-files overview. |
 | `screenshot-unknown` | A before and after panel names a screenshot that you did not supply. The panel shows its bullets instead. |
 | `recording-unknown` | A before and after panel names a recording that you did not supply. The panel shows its bullets instead. |

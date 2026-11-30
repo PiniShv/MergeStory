@@ -74,6 +74,13 @@ export const VISUAL_SHAPES: Visual[] = [
     edges: [{ from: 'client', to: 'api', label: 'calls', status: 'unchanged', beat: 0 }],
   },
   {
+    type: 'map',
+    marks: [
+      { id: 'M2', beat: 0 },
+      { id: 'M1', beat: 1 },
+    ],
+  },
+  {
     type: 'flow',
     actors: [
       { id: 'client', label: 'HTTP client', kind: 'module' },
@@ -288,7 +295,8 @@ Pick the visual that shows the real thing. The engine draws it from real data.
 - title: a title card. Good for the mission scene.
 - mission: a problem, a goal and up to ${LIMITS.maxMissionPoints} points. Use it when the PR text states both.
 - files: the real list of changed files. Name paths to emphasise in "highlightPaths". Use it when there is no structure worth drawing, and whenever only one component changed.
-- architecture: up to ${LIMITS.maxArchitectureNodes} nodes (components) and the edges between them. Use it only when two or more components matter and the edges show how they relate. A diagram with one node says nothing: use files instead. Every edge must join two node ids that exist.
+- architecture: up to ${LIMITS.maxArchitectureNodes} nodes (components) and the edges between them. Use it only when two or more components matter and the edges show how they relate. A diagram with one node says nothing: use files instead. Every edge must join two node ids that exist. Every node cites evidence, unchanged ones too.
+- map: the engine draws the changed parts and the unchanged code they import. An arrow means "uses", nothing more. In "marks", list the changed parts (M ids) in the order the code scenes show them, each on the beat of the line that names it.
 - flow: up to ${LIMITS.maxFlowActors} actors and ${LIMITS.maxFlowSteps} steps. Use it for a request or call that the code implements.
 - code: a CodeRef to real lines, mode "diff" for changed lines or "snippet" for context, and focus ranges. The engine reads the code itself. Never paste code.
 - before-after: two panels. A panel shows code (a CodeRef), bullets, a screenshot, a recording or a terminal. For one small changed function, show its old lines (side "base") and its new lines (side "head").

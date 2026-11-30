@@ -19,6 +19,7 @@ const VISUALS: Record<VisualType, Visual> = {
   mission: { type: 'mission', problem: 'p', goal: 'g', points: [] },
   files: { type: 'files', highlightPaths: [], caption: null },
   architecture: { type: 'architecture', direction: 'LR', nodes: [], edges: [] },
+  map: { type: 'map', marks: [] },
   flow: { type: 'flow', actors: [], steps: [] },
   code: {
     type: 'code',

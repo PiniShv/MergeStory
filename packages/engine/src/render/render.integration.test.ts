@@ -681,6 +681,14 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
     it('gives the same video whichever browser draws which segment', async () => {
       // A plan built from the sample change: scenes, code, diagram and transitions across segment borders.
       const base = sample();
+      // The third scene (from 9.75 s to 14.75 s) as a map: boxes, arrows, then two marks on one beat.
+      base.storyboard.scenes[2]!.visual = {
+        type: 'map',
+        marks: [
+          { id: 'M2', beat: 0 },
+          { id: 'M1', beat: 0 },
+        ],
+      };
       const timeline = buildTimeline(base.storyboard, sampleNarration(base.storyboard));
       const built = await buildRenderPlan(
         {
@@ -696,7 +704,11 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
         },
         testContext({ config, home: dir, runDir: dir }).ctx,
       );
-      const plan: RenderPlan = { ...built, width: 640, height: 360, fps: 12, durationSec: 10 };
+      expect(built.scenes[2]!.visual).toMatchObject({
+        type: 'architecture',
+        marks: [{ id: 'M2' }, { id: 'M1' }],
+      });
+      const plan: RenderPlan = { ...built, width: 640, height: 360, fps: 12, durationSec: 15 };
       const render = async (workers: number) => {
         const out = await outDir();
         const renderer = new ChromiumRenderer(config, { workers });

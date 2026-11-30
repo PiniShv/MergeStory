@@ -16,6 +16,10 @@ export interface DiagramArea {
 
 export const DIAGRAM_AREA: DiagramArea = { w: CONTENT_W, h: CONTENT_H, margin: 20, maxScale: 1.3 };
 
+/** Height of the legend row under a map. A map is zoomed into the area above it. */
+export const MAP_LEGEND_H = 56;
+export const MAP_AREA: DiagramArea = { ...DIAGRAM_AREA, h: CONTENT_H - MAP_LEGEND_H };
+
 /**
  * The zoom that fits a layout of this size into the area (never above the largest allowed). The
  * layout sizes its cards for this zoom and the template applies it.

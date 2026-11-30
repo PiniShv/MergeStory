@@ -5,7 +5,7 @@
 
 import { isShowable } from '../core/path-policy.ts';
 import { basename } from '../core/posix.ts';
-import type { NodeKind, Scene } from '../core/storyboard-schema.ts';
+import type { Scene } from '../core/storyboard-schema.ts';
 import { compareOrdinal, countWords, plural } from '../core/text.ts';
 import type { ChangedFile, Component, ComponentKind } from '../core/types.ts';
 import { type Ctx, isTrivial, type Line, safeText } from './heuristic-context.ts';
@@ -75,20 +75,6 @@ const KIND_NOUN: Record<ComponentKind, string> = {
   docs: 'docs',
   config: 'configuration',
   infra: 'infrastructure code',
-};
-
-export const NODE_KIND: Record<ComponentKind, NodeKind> = {
-  module: 'module',
-  package: 'module',
-  service: 'service',
-  ui: 'ui',
-  api: 'api',
-  cli: 'cli',
-  data: 'database',
-  tests: 'test',
-  docs: 'file',
-  config: 'config',
-  infra: 'config',
 };
 
 export function componentName(ctx: Ctx, component: Component): string {

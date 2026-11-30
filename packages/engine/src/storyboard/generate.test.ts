@@ -202,9 +202,10 @@ describe('authoring guide', () => {
   });
 
   it('is short enough to send with every request', () => {
-    // 2495 words today. Saying what the change does not do, the kinds of filler and "the notes" on
-    // screen added 73 to the 2422 before it. The rule on a stated scope added about 40 more.
-    expect(countWords(AUTHORING_GUIDE)).toBeLessThan(2550);
+    // 2591 words today. Saying what the change does not do, the kinds of filler and "the notes" on
+    // screen added 73 to the 2422 before it. The rule on a stated scope added about 40 more, and the
+    // map visual about 55.
+    expect(countWords(AUTHORING_GUIDE)).toBeLessThan(2600);
   });
 
   it('states every limit that the validator enforces', () => {
