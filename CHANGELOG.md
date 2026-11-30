@@ -11,8 +11,9 @@ All notable changes to MergeStory are listed here, newest first.
   the order the code scenes show them. The smallest changes (up to 20 changed lines) never get a map, so they keep
   their length; a small change (up to 120 lines) gets one when two parts changed, and a larger one when the map
   has three boxes and two arrows. Without a map, the guide has no big-picture scene any more, and the offline
-  storyboard keeps its overview after the reproduction. See [storyboard.md](docs/storyboard.md#the-format). Not
-  covered yet: a change inside one package of a monorepo, which is one part, gets no map.
+  storyboard keeps its overview after the reproduction. See [storyboard.md](docs/storyboard.md#the-format). In a
+  monorepo each package is one part, so the map of a change inside one package shows only the other packages
+  that it imports.
 - **Added:** a `map` visual. The engine draws it from the analysis: the changed parts and the unchanged
   code that they import, with an arrow for each import. Every box looks the same at first, then the
   storyboard's `marks` give each changed part its colour and pill in turn, and a legend says what the
@@ -25,8 +26,8 @@ All notable changes to MergeStory are listed here, newest first.
   most eight, the most imported first) and a "Neighbours" section in `evidence.md` that names the changed
   files whose imports show it. A neighbour exists at head and is never a test, a document, a sensitive or
   excluded path, the root of the repository or a folder that holds a changed part, so a diagram can show
-  the context of a change and cite it. Not covered yet: an unchanged workspace package that the change
-  imports by its package name (for example `@acme/db`).
+  the context of a change and cite it, also an unchanged workspace package that the change imports by its
+  package name (for example `@acme/db`).
 - **Changed:** imports are resolved against every file at head, not only against the top of the tree. More
   links between the changed parts are found as a result, also for a folder imported through its index file
   (`../db`). A Java, Kotlin or PHP import that files in two different parts match stays unresolved instead of
@@ -34,6 +35,10 @@ All notable changes to MergeStory are listed here, newest first.
   namespace prefers the file at its own path in any case (`App\Models\User` is `app/Models/User.php`). A
   Python import inside a package no longer takes a standard library module (`io`, `types`) for a file of
   that package. A Rust `use` of an item of another workspace crate, or a grouped `use`, finds its `lib.rs`.
+  An import by package name (`@acme/db`) also finds a workspace package that the change does not touch: the
+  names come from the `package.json` and `go.mod` files of at most 12 workspaces (such as `packages/db`), those
+  of the change first, and the code of a package is looked for in its `src` folder, then in its own folder.
+  When a monorepo has more workspaces, the run says how many it did not read.
 - **Changed:** a change set built by hand for the library needs the new `repoContext.paths`: every file path
   at head, without sensitive and excluded paths. See [api.md](docs/api.md#library).
 - **Fixed:** the order of components, files, dependencies and risks no longer follows the language setting of

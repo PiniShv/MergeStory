@@ -329,9 +329,8 @@ export async function analyze(
     readContent(contentStates, files, ctx),
     readDependencies(states, files),
     loadResolverOptions({
-      // shortcut: package names come only from the folders of changed components, so an unchanged workspace
-      // package imported by its name ("@acme/db") is not found; read every workspace manifest to cover it.
       componentPaths: grouping.components.map((m) => m.path),
+      paths: changeSet.repoContext.paths,
       languages,
       isExcluded,
       readHead: (path) => files.read(path, 'head'),
@@ -344,7 +343,13 @@ export async function analyze(
   // Files only, not the folders of the tree excerpt: a folder would match a bare "../db" before its index file.
   const knownPaths = new Set<string>(changeSet.repoContext.paths);
   for (const s of states) if (s.file.status !== 'deleted') knownPaths.add(s.file.path);
-  const resolver = new ImportResolver({ knownPaths, ...resolverOptions });
+  const { skipped, ...workspaces } = resolverOptions;
+  if (skipped > 0) {
+    ctx.logger.warn(
+      `Read the package names of the first workspaces only; imports by name of ${skipped} more stay unresolved.`,
+    );
+  }
+  const resolver = new ImportResolver({ knownPaths, ...workspaces });
   const imports = resolvedImports(
     contents.map(({ state, head }) => ({ file: state.file, role: state.role, head })),
     grouping,
