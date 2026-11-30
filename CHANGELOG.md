@@ -36,9 +36,11 @@ All notable changes to MergeStory are listed here, newest first.
   Python import inside a package no longer takes a standard library module (`io`, `types`) for a file of
   that package. A Rust `use` of an item of another workspace crate, or a grouped `use`, finds its `lib.rs`.
   An import by package name (`@acme/db`) also finds a workspace package that the change does not touch: the
-  names come from the `package.json` and `go.mod` files of at most 12 workspaces (such as `packages/db`), those
-  of the change first, and the code of a package is looked for in its `src` folder, then in its own folder.
-  When a monorepo has more workspaces, the run says how many it did not read.
+  names come from the `package.json` and `go.mod` files of at most 12 workspaces (such as `packages/db`): those
+  of the change first, then those named after a package that the change imports, then libraries before
+  programs (`apps`, `services`, `cmd`). The code of a package is looked for in its `src` folder, then in its own
+  folder. When the change imports something by name and the monorepo has more workspaces, the run says how
+  many it did not read.
 - **Changed:** a change set built by hand for the library needs the new `repoContext.paths`: every file path
   at head, without sensitive and excluded paths. See [api.md](docs/api.md#library).
 - **Fixed:** the order of components, files, dependencies and risks no longer follows the language setting of

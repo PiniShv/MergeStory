@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractImports, ImportResolver, loadResolverOptions } from './imports.ts';
+import { extractImports, ImportResolver, importedNames, loadResolverOptions } from './imports.ts';
 
 const specs = (path: string, content: string) => extractImports(path, content).map((r) => r.spec);
 
@@ -274,6 +274,7 @@ describe('loadResolverOptions', () => {
     loadResolverOptions({
       componentPaths: ['packages/a', 'packages/b', 'packages/c', 'packages/d', 'services/api', 'src'],
       paths: [],
+      wanted: new Set(),
       languages: new Set(['js', 'go']),
       isExcluded: () => false,
       readHead: async (path) => files[path] ?? null,
@@ -355,7 +356,7 @@ describe('loadResolverOptions', () => {
       return manifests[path] ?? null;
     };
 
-    it('reads the listed manifests of other workspaces, after those of the change', async () => {
+    it('reads the listed manifests of other workspaces after those of the change, libraries before programs', async () => {
       const asked: string[] = [];
       const { packageDirs, skipped } = await load({
         componentPaths: ['packages/api'],
@@ -373,13 +374,13 @@ describe('loadResolverOptions', () => {
       });
       expect(asked).toEqual([
         'packages/api/package.json',
-        'apps/web/package.json',
         'packages/db/package.json',
+        'apps/web/package.json',
       ]);
       expect([...packageDirs]).toEqual([
         ['@acme/api', 'packages/api'],
-        ['@acme/web', 'apps/web'],
         ['@acme/db', 'packages/db'],
+        ['@acme/web', 'apps/web'],
       ]);
       expect(skipped).toBe(0);
     });
@@ -409,6 +410,36 @@ describe('loadResolverOptions', () => {
       expect(asked).toEqual(['apps/web/package.json']);
     });
 
+    it('reads the workspaces that the change imports by name first, also past the cap', async () => {
+      const asked: string[] = [];
+      // Fourteen libraries sort before packages/ui: without the name, it is past the cap.
+      const libraries = Array.from(
+        { length: 14 },
+        (_, i) => `packages/l${String(i).padStart(2, '0')}/package.json`,
+      );
+      await load({
+        componentPaths: ['apps/web'],
+        paths: [...libraries, 'packages/ui/package.json'],
+        wanted: new Set(['ui']),
+        languages: new Set(['js']),
+        readHead: recording(asked),
+      });
+      expect(asked.slice(0, 2)).toEqual(['apps/web/package.json', 'packages/ui/package.json']);
+    });
+
+    it('reads and counts nothing when the change has no JS or Go file', async () => {
+      const asked: string[] = [];
+      const many = Array.from({ length: 13 }, (_, i) => `packages/p${String(i).padStart(2, '0')}`);
+      const { skipped } = await load({
+        componentPaths: many,
+        paths: many.map((dir) => `${dir}/package.json`),
+        languages: new Set(['py']),
+        readHead: recording(asked),
+      });
+      expect(asked).toEqual([]);
+      expect(skipped).toBe(0);
+    });
+
     it('keeps the workspaces of the change when the cap leaves others out, and counts those', async () => {
       const asked: string[] = [];
       const others = Array.from(
@@ -425,6 +456,28 @@ describe('loadResolverOptions', () => {
       expect(asked[0]).toBe('packages/zz/package.json');
       expect(skipped).toBe(3);
     });
+  });
+});
+
+describe('importedNames', () => {
+  it('names the folders that bare imports may live in', () => {
+    const js = [
+      "import { a } from '@acme/ui/button';",
+      "import fp from 'lodash/fp';",
+      "import { b } from './local';",
+      "import { c } from '../up';",
+      "import { d } from '@/alias';",
+      "import { e } from '~/alias';",
+      "import { f } from '#internal';",
+    ].join('\n');
+    const go = 'package main\n\nimport "example.com/billing/pkg"\n';
+    expect([
+      ...importedNames([
+        { path: 'apps/web/x.ts', head: js },
+        { path: 'cmd/tool/main.go', head: go },
+        { path: 'apps/web/gone.ts', head: null },
+      ]),
+    ]).toEqual(['ui', 'lodash', 'example.com', 'billing', 'pkg']);
   });
 });
 
