@@ -56,19 +56,31 @@ range limits, so that one schema works for every model provider. The checker enf
 **A review item** has `title`, `detail`, `severity` (`info`, `low`, `medium` or `high`), `ref` (a
 [code reference](#code-references) or `null`) and `evidence`.
 
-A good story leads with why the change exists and its key change, and the details come after. It uses these
-scenes in this order. Skip a scene that has nothing real to show. A small change needs few scenes: why, the
-key change, where to look.
+A good story leads with why the change exists, then where it sits (when the change gets a map) and its key
+change, and the details come after. It uses these scenes in this order. Skip a scene that has nothing real to
+show. A small change needs few scenes: why, the key change, where to look.
 
 1. `mission`: why the change exists and who it helps. If the PR text does not say why, the video says so.
-2. `reproduction`: only when a reproduction or a capture of the bug (a "before" screenshot or recording) was
+2. `big-picture`: only when the evidence pack has a "Map" section: a `map` visual, with one or two lines on
+   where the change sits.
+3. `reproduction`: only when a reproduction or a capture of the bug (a "before" screenshot or recording) was
    supplied. It shows the bug happening, before any code.
-3. `under-the-hood`: one to three scenes on how the key lines work, the most important hunk first.
-4. `before-after`: only when behaviour really changes: what goes in, and what came out before and now.
-5. `proof`: only when a capture of the fix working (an "after" screenshot or recording, or a reproduction
+4. `under-the-hood`: one to three scenes on how the key lines work, the most important hunk first.
+5. `before-after`: only when behaviour really changes: what goes in, and what came out before and now.
+6. `proof`: only when a capture of the fix working (an "after" screenshot or recording, or a reproduction
    step marked `fixed`) or a test result was supplied. It shows the fix working, after the code.
-6. `big-picture`: only when two or more components changed: how they relate.
 7. `review`: two or three places to read closely, each with its file and lines, and why each matters.
+
+**When a video gets a map.** The pack prints the "Map" section, and the video opens with the map right after
+why, only when a map says something for the size of the change. The smallest changes (up to 20 changed lines,
+not counting trivial files such as lockfiles) never get one, so they keep their length. A small change (up to
+120 lines) gets one when two parts changed, and a larger one when the map has three boxes and two arrows. The
+offline storyboard follows the same rule; without a map it keeps its overview of the changed parts after the
+reproduction. Under `--max-duration`, the map is the first scene to go after a recap.
+
+A map shows only what the imports of the changed files prove. It does not show code that calls the changed
+parts, links that are not imports (HTTP calls, queues, events), anything more than one step away, or whether an
+arrow is new. In a monorepo each package is one part, so a change inside one package gets no map.
 
 When the PR text, the task, the notes or an issue says what the change does not do (out of scope, a
 follow-up, a known limit), the video says it once, in the review scene or as the last line of the mission,

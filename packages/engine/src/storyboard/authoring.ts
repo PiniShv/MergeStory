@@ -272,14 +272,14 @@ Accuracy comes first. Every claim and every line of code in the video must come 
 
 ## Story arc
 
-Lead with why, then the key change; details come after. Use these scenes in this order. Skip any scene that has nothing real to show.
+Lead with why, then the map (if any) and the key change; details come after. Use these scenes in this order. Skip any scene that has nothing real to show.
 
 1. mission: why the change exists: the problem, and who it helps. Take it from the PR description, the task, the notes or an issue, and cite them. If none says why, say so in one line ("The pull request does not say why."). Never guess a reason.
-2. reproduction: only when a reproduction (REPRO) or a capture of the bug (a "before" screenshot or recording) was supplied. Show the bug happening.
-3. under-the-hood: one to three scenes, most important hunk first (see "Key hunks", unless the task or notes point elsewhere). Explain how the key lines work. The first one shows the key change as real code: a code visual, or a before-after with a code panel. Never bullets or pseudo-code.
-4. before-after: the impact: what goes in, what came out before, what comes out now. Only when behaviour changes in a way a user or the system would notice, or when a changed function is small enough to show both versions.
-5. proof: only when a capture of the fix working (an "after" screenshot or recording, or a step marked "fixed") or a reported test result was supplied. Show the fix working.
-6. big-picture: only when two or more components changed: how they relate.
+2. big-picture: only when the pack has a "Map" section: a map visual, one or two lines (at most 30 words) on where the change sits.
+3. reproduction: only when a reproduction (REPRO) or a capture of the bug (a "before" screenshot or recording) was supplied. Show the bug happening.
+4. under-the-hood: one to three scenes, most important hunk first (see "Key hunks", unless the task or notes point elsewhere). Explain how the key lines work. The first one shows the key change as real code: a code visual, or a before-after with a code panel. Never bullets or pseudo-code.
+5. before-after: the impact: what goes in, what came out before, what comes out now. Only when behaviour changes in a way a user or the system would notice, or when a changed function is small enough to show both versions.
+6. proof: only when a capture of the fix working (an "after" screenshot or recording, or a step marked "fixed") or a reported test result was supplied. Show the fix working.
 7. review: two or three places to read closely, each with its file and lines (checklist items with a "ref"), and why each matters. Take them from the risk signals, the notes and the largest or most sensitive changes. When a source (PR text, task, notes, issue) states what the change does not do (out of scope, a follow-up, a known limit), say it once, here or as the mission's last line, and cite it. Never infer one.
 
 No conclusion or recap scene: the end card closes the video.

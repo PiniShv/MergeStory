@@ -6,6 +6,13 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Changed:** a larger change opens with a map, right after why. The evidence pack prints a "Map" section, the
+  guide makes the map the second scene, and the offline storyboard does the same; the changed parts are marked in
+  the order the code scenes show them. The smallest changes (up to 20 changed lines) never get a map, so they keep
+  their length; a small change (up to 120 lines) gets one when two parts changed, and a larger one when the map
+  has three boxes and two arrows. Without a map, the guide has no big-picture scene any more, and the offline
+  storyboard keeps its overview after the reproduction. See [storyboard.md](docs/storyboard.md#the-format). Not
+  covered yet: a change inside one package of a monorepo, which is one part, gets no map.
 - **Added:** a `map` visual. The engine draws it from the analysis: the changed parts and the unchanged
   code that they import, with an arrow for each import. Every box looks the same at first, then the
   storyboard's `marks` give each changed part its colour and pill in turn, and a legend says what the

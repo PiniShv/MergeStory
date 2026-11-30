@@ -47,11 +47,11 @@ More real videos: [a real pull request of 94 files](https://www.youtube.com/watc
 A video tells the story in this order. A chapter appears only when it has something real to show:
 
 1. **Why:** the problem the change solves, from the pull request, the ticket or your notes. When no source says why, the video says so.
-2. **The bug happening:** the steps that show it, with a screenshot or a recording (only when you supply them).
-3. **The key change:** the most important code first, highlighted line by line.
-4. **Before and after:** what goes in, and what came out before and comes out now.
-5. **The fix working:** the capture of the fix and the real test results (only when you supply them).
-6. **The big picture:** which components changed and how they connect, when more than one did.
+2. **Where it sits:** a map of the parts that changed and the unchanged code they use, each change marked in turn (only for a change big enough to need one).
+3. **The bug happening:** the steps that show it, with a screenshot or a recording (only when you supply them).
+4. **The key change:** the most important code first, highlighted line by line.
+5. **Before and after:** what goes in, and what came out before and comes out now.
+6. **The fix working:** the capture of the fix and the real test results (only when you supply them).
 7. **What to review:** two or three places to read closely, each with a file and line link and the reason. When the pull request says what it leaves out, the video says that too.
 
 There is no recap at the end: every sentence adds something new.
