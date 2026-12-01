@@ -1,4 +1,4 @@
-import { DEFAULT_RETRY, type RetryOptions } from './retry.ts';
+import { DEFAULT_RETRY, type RetryOptions } from '../retry/with-retry.ts';
 
 export interface WeatherConfig extends Partial<RetryOptions> {
   apiUrl: string;

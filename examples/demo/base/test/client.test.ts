@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WeatherClient } from '../src/client.ts';
+import { WeatherClient } from '../src/client/weather-client.ts';
 
 test('getForecast asks for the city and returns the forecast', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () =>

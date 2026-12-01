@@ -1,11 +1,6 @@
-import type { WeatherConfig } from './config.ts';
-import { isRetryableStatus, type RetryDecision, withRetry } from './retry.ts';
-
-export interface Forecast {
-  city: string;
-  temperatureC: number;
-  summary: string;
-}
+import type { WeatherConfig } from '../config/load-config.ts';
+import { type Forecast, parseForecast } from '../forecast/parse-forecast.ts';
+import { isRetryableStatus, type RetryDecision, withRetry } from '../retry/with-retry.ts';
 
 export class WeatherError extends Error {
   readonly status: number;
@@ -58,7 +53,7 @@ export class WeatherClient {
             retryAfterMs(response),
           );
         }
-        return (await response.json()) as Forecast;
+        return parseForecast(await response.json());
       },
       retryDecision,
       this.#config,
