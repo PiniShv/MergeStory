@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WeatherClient, WeatherError } from '../src/client.ts';
-import { backoffDelay, withRetry } from '../src/retry.ts';
+import { WeatherClient, WeatherError } from '../src/client/weather-client.ts';
+import { backoffDelay, withRetry } from '../src/retry/with-retry.ts';
 
 const config = { apiUrl: 'https://api.test', timeoutMs: 1000, baseDelayMs: 0, maxDelayMs: 0 };
 const sunny = { city: 'Lisbon', temperatureC: 21, summary: 'Sunny' };

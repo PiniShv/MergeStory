@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { analyze, targetDuration } from '../analyzer/index.ts';
+import { buildMap, mapOffered } from '../analyzer/map.ts';
 import type { Scene, Storyboard } from '../core/storyboard-schema.ts';
 import { countWords } from '../core/text.ts';
 import { buildContextInputs } from '../pipeline/inputs.ts';
@@ -86,11 +87,9 @@ describe('the demo change', () => {
     const { changeSet, analysis } = demo;
     expect(changeSet.files.map((f) => f.path).sort()).toEqual([
       'README.md',
-      'package.json',
-      'src/client.ts',
-      'src/config.ts',
-      'src/index.ts',
-      'src/retry.ts',
+      'src/client/weather-client.ts',
+      'src/config/load-config.ts',
+      'src/retry/with-retry.ts',
       'test/retry.test.ts',
     ]);
     expect(analysis.symbols.map((s) => s.name)).toEqual(
@@ -103,7 +102,19 @@ describe('the demo change', () => {
       ]),
     );
     expect(demo.inputs.tests).toHaveLength(1);
-    expect(demo.targetSec).toBe(100);
+    expect(demo.targetSec).toBe(110);
+  });
+
+  it('touches three parts that import each other, so its video opens with a map', () => {
+    const map = buildMap(demo.analysis);
+    expect(map.boxes.map((box) => `${box.name} ${box.status}`)).toEqual([
+      'client modified',
+      'retry added',
+      'config modified',
+      'forecast unchanged',
+    ]);
+    expect(map.arrows).toHaveLength(4);
+    expect(mapOffered(demo.analysis, map)).toBe(true);
   });
 });
 
@@ -126,17 +137,16 @@ describe('the offline storyboard for the demo change', () => {
     expect(words).toBeLessThanOrEqual(demo.targetSec * 2.5);
   });
 
-  it('shows the list of files for the big picture, not a diagram of one or two unconnected boxes', () => {
-    for (const targetSec of [20, 100, 300]) {
-      const scene = ofRole(storyboard(targetSec), 'big-picture')[0]!;
-      expect(scene.visual.type).toBe('files');
+  it('shows the map right after why, with the changed parts marked in the order of the code scenes', () => {
+    for (const targetSec of [20, 110, 300]) {
+      const scene = storyboard(targetSec).scenes[1]!;
+      expect(scene.role).toBe('big-picture');
+      if (scene.visual.type !== 'map') throw new Error(`scene 2 is a ${scene.visual.type}, not a map`);
+      expect(scene.visual.marks.map((mark) => mark.id)).toEqual(['M3', 'M1', 'M5']);
     }
-    // Whatever it draws, a diagram has at least two boxes and one line between them.
-    for (const scene of storyboard(300).scenes) {
-      if (scene.visual.type !== 'architecture') continue;
-      expect(scene.visual.nodes.length).toBeGreaterThanOrEqual(2);
-      expect(scene.visual.edges.length).toBeGreaterThanOrEqual(1);
-    }
+    expect(sentences(storyboard().scenes[1]!)).toContain(
+      'They use the forecast folder, which did not change.',
+    );
   });
 
   it('names the new function, the method that changed and the values, as the code and the analysis show them', () => {
@@ -156,21 +166,23 @@ describe('the offline storyboard for the demo change', () => {
   it('shows all of withRetry, and describes only what is on screen', async () => {
     const board = storyboard(300);
     const symbol = demo.analysis.symbols.find((s) => s.name === 'withRetry')!;
-    const scene = board.scenes.find((s) => s.visual.type === 'code' && s.visual.ref.path === 'src/retry.ts')!;
-    expect(scene.title).toBe('withRetry in retry.ts');
+    const scene = board.scenes.find(
+      (s) => s.visual.type === 'code' && s.visual.ref.path === 'src/retry/with-retry.ts',
+    )!;
+    expect(scene.title).toBe('withRetry in with-retry.ts');
     if (scene.visual.type !== 'code') return;
     expect([scene.visual.ref.startLine, scene.visual.ref.endLine]).toEqual([
       symbol.startLine,
       symbol.endLine,
     ]);
-    expect(sentences(scene)[0]).toBe('In retry.ts, the function withRetry is new and exported.');
+    expect(sentences(scene)[0]).toBe('In with-retry.ts, the function withRetry is new and exported.');
     // backoffDelay is declared above the window: it can be named as something withRetry calls, not described.
     expect(sentences(scene)).toContain(
       'withRetry calls backoffDelay. It also uses RetryDecision and RetryOptions.',
     );
     expect(sentences(scene).join(' ')).not.toMatch(/function backoffDelay/);
-    // The highlight sits on the line of retry.ts that calls backoffDelay.
-    const source = (await readFile(join(DEMO, 'feature/src/retry.ts'), 'utf8')).split('\n');
+    // The highlight sits on the line of with-retry.ts that calls backoffDelay.
+    const source = (await readFile(join(DEMO, 'feature/src/retry/with-retry.ts'), 'utf8')).split('\n');
     const callLine = source.findLastIndex((line) => /\bbackoffDelay\(attempt/.test(line)) + 1;
     expect(callLine).toBeGreaterThan(symbol.startLine);
     expect(scene.visual.focus).toContainEqual(
@@ -181,14 +193,14 @@ describe('the offline storyboard for the demo change', () => {
   it('shows getForecast from its first line, as a snippet, because the removed lines would not fit', () => {
     const board = storyboard(300);
     const scene = board.scenes.find(
-      (s) => s.visual.type === 'code' && s.visual.ref.path === 'src/client.ts',
+      (s) => s.visual.type === 'code' && s.visual.ref.path === 'src/client/weather-client.ts',
     )!;
     if (scene.visual.type !== 'code') return;
     const getForecast = demo.analysis.symbols.find((s) => s.name === 'WeatherClient.getForecast')!;
     expect(scene.visual.ref.startLine).toBe(getForecast.startLine);
     expect(scene.visual.mode).toBe('snippet');
     expect(sentences(scene)[0]).toBe(
-      'In client.ts, the method WeatherClient.getForecast was changed and is exported.',
+      'In weather-client.ts, the method WeatherClient.getForecast was changed and is exported.',
     );
     expect(sentences(scene)).toContain(
       'WeatherClient.getForecast calls withRetry and retryAfterMs. It also creates WeatherError.',
@@ -199,7 +211,7 @@ describe('the offline storyboard for the demo change', () => {
     const board = storyboard(300);
     const text = board.scenes.flatMap(sentences);
     expect(text).toContain(
-      'The author writes: Retries live in a small reusable helper, src/retry.ts (withRetry), so other calls can use it later.',
+      'The author writes: Retries live in a small reusable helper, src/retry/with-retry.ts (withRetry), so other calls can use it later.',
     );
     expect(text).toContain(
       'The author writes: getForecast is a GET with no side effects, so sending it again is safe.',

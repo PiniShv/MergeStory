@@ -2,7 +2,7 @@
 
 A small weather API client learns to retry. Use it to try MergeStory without a pull request, an account or an API key.
 
-**The change.** `WeatherClient.getForecast` now retries temporary failures (network errors, HTTP 429 and 5xx) with exponential backoff and jitter. It honours `Retry-After`, and other 4xx errors fail at once. A new helper, `withRetry`, holds the retry loop.
+**The change.** `WeatherClient.getForecast` now retries temporary failures (network errors, HTTP 429 and 5xx) with exponential backoff and jitter. It honours `Retry-After`, and other 4xx errors fail at once. A new helper, `withRetry`, holds the retry loop. The change touches three parts that import each other (the client, the config and the new retry module), so the video shows a map of them right after why.
 
 ## What is in this folder
 

@@ -104,19 +104,19 @@ A scene, shortened from the [demo storyboard](../examples/demo/storyboard.json):
   "role": "under-the-hood",
   "title": "The retry loop",
   "narration": [
-    { "text": "withRetry runs the operation in a loop.", "evidence": ["F6.H1", "S12"] },
     {
-      "text": "A permanent error, or the last allowed retry, ends the loop and throws the error again.",
-      "evidence": ["F6.H1", "S12"]
-    }
+      "text": "withRetry fills in the defaults, then runs the request in a loop.",
+      "evidence": ["S14", "S10", "F4.H1"]
+    },
+    { "text": "A final error, or the last retry, goes to the caller.", "evidence": ["S14", "F4.H1"] }
   ],
   "visual": {
     "type": "code",
-    "ref": { "path": "src/retry.ts", "side": "head", "startLine": 21, "endLine": 36 },
+    "ref": { "path": "src/retry/with-retry.ts", "side": "head", "startLine": 27, "endLine": 43 },
     "mode": "snippet",
     "focus": [
-      { "startLine": 26, "endLine": 28, "note": "Run the operation", "beat": 0 },
-      { "startLine": 30, "endLine": 31, "note": "Stop on a permanent error or the last retry", "beat": 1 }
+      { "startLine": 32, "endLine": 35, "note": "Defaults, then the loop", "beat": 0 },
+      { "startLine": 37, "endLine": 38, "note": "Stop on a final error or the last retry", "beat": 1 }
     ],
     "caption": null
   },

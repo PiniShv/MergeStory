@@ -16,7 +16,7 @@
         },
         {
           "text": "Now the weather client retries temporary failures on its own.",
-          "evidence": ["TASK", "CM1", "F6", "S6"]
+          "evidence": ["TASK", "CM1", "F4", "S6"]
         }
       ],
       "visual": {
@@ -41,7 +41,7 @@
         },
         {
           "text": "Only network errors, 429 and 5xx count as temporary.",
-          "evidence": ["TASK", "NOTES", "S4"]
+          "evidence": ["TASK", "NOTES", "S4", "S12"]
         }
       ],
       "visual": {
@@ -49,18 +49,9 @@
         "problem": "Forecast requests fail with 429, 503 or a network error when the API is busy, and callers retry by hand.",
         "goal": "Retry temporary failures automatically, and fail fast on everything else.",
         "points": [
-          {
-            "text": "Exponential backoff with full jitter",
-            "beat": 0
-          },
-          {
-            "text": "Retry-After is respected",
-            "beat": 0
-          },
-          {
-            "text": "Other 4xx errors fail at once",
-            "beat": 1
-          }
+          { "text": "Exponential backoff with full jitter", "beat": 0 },
+          { "text": "Retry-After is respected", "beat": 0 },
+          { "text": "Other 4xx errors fail at once", "beat": 1 }
         ]
       },
       "visualDescription": "Problem and goal cards, then the three parts of the solution.",
@@ -69,50 +60,52 @@
     },
     {
       "id": "s3",
+      "role": "big-picture",
+      "title": "Where the change sits",
+      "narration": [
+        {
+          "text": "The weather client and the config module both use the new retry module.",
+          "evidence": ["M1", "M3", "M5", "F2", "F3"]
+        },
+        {
+          "text": "The defaults: three retries, a 250 millisecond base delay and a four second cap.",
+          "evidence": ["S10", "R3", "F4.H1"]
+        }
+      ],
+      "visual": {
+        "type": "map",
+        "marks": [{ "id": "M3", "beat": 0 }, { "id": "M1", "beat": 0 }, { "id": "M5", "beat": 0 }]
+      },
+      "visualDescription": "The map of the change: the client and the config module use the new retry module, and the client still uses the unchanged forecast parser.",
+      "transition": "slide",
+      "targetSeconds": null
+    },
+    {
+      "id": "s4",
       "role": "under-the-hood",
       "title": "The retry loop",
       "narration": [
         {
           "text": "withRetry fills in the defaults, then runs the request in a loop.",
-          "evidence": ["S14", "S10", "F6.H1"]
+          "evidence": ["S14", "S10", "F4.H1"]
         },
         {
           "text": "A final error, or the last retry, goes to the caller.",
-          "evidence": ["S14", "F6.H1"]
+          "evidence": ["S14", "F4.H1"]
         },
         {
           "text": "Otherwise it waits as Retry-After says, or else for the backoff.",
-          "evidence": ["S14", "F6.H1"]
+          "evidence": ["S14", "F4.H1"]
         }
       ],
       "visual": {
         "type": "code",
-        "ref": {
-          "path": "src/retry.ts",
-          "side": "head",
-          "startLine": 27,
-          "endLine": 43
-        },
+        "ref": { "path": "src/retry/with-retry.ts", "side": "head", "startLine": 27, "endLine": 43 },
         "mode": "snippet",
         "focus": [
-          {
-            "startLine": 32,
-            "endLine": 35,
-            "note": "Defaults, then the loop",
-            "beat": 0
-          },
-          {
-            "startLine": 37,
-            "endLine": 38,
-            "note": "Stop on a final error or the last retry",
-            "beat": 1
-          },
-          {
-            "startLine": 39,
-            "endLine": 40,
-            "note": "Wait: afterMs, else backoff",
-            "beat": 2
-          }
+          { "startLine": 32, "endLine": 35, "note": "Defaults, then the loop", "beat": 0 },
+          { "startLine": 37, "endLine": 38, "note": "Stop on a final error or the last retry", "beat": 1 },
+          { "startLine": 39, "endLine": 40, "note": "Wait: afterMs, else backoff", "beat": 2 }
         ],
         "caption": null
       },
@@ -121,51 +114,31 @@
       "targetSeconds": null
     },
     {
-      "id": "s4",
+      "id": "s5",
       "role": "under-the-hood",
       "title": "What is retried, and what is not",
       "narration": [
         {
           "text": "retryDecision retries a WeatherError only for 429 and 5xx. A 404 fails at once.",
-          "evidence": ["S4", "F3.H2", "NOTES"]
+          "evidence": ["S4", "F2.H1", "NOTES"]
         },
         {
           "text": "A TypeError means no response, so it counts as a network error.",
-          "evidence": ["S4", "F3.H2"]
+          "evidence": ["S4", "F2.H1"]
         },
         {
           "text": "retryAfterMs reads Retry-After, in seconds or as a date.",
-          "evidence": ["S3", "F3.H2", "NOTES"]
+          "evidence": ["S3", "F2.H1", "NOTES"]
         }
       ],
       "visual": {
         "type": "code",
-        "ref": {
-          "path": "src/client.ts",
-          "side": "head",
-          "startLine": 21,
-          "endLine": 37
-        },
+        "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 16, "endLine": 32 },
         "mode": "snippet",
         "focus": [
-          {
-            "startLine": 31,
-            "endLine": 34,
-            "note": "HTTP errors: only 429 and 5xx",
-            "beat": 0
-          },
-          {
-            "startLine": 35,
-            "endLine": 36,
-            "note": "Network errors: TypeError",
-            "beat": 1
-          },
-          {
-            "startLine": 21,
-            "endLine": 27,
-            "note": "Retry-After as seconds or a date",
-            "beat": 2
-          }
+          { "startLine": 26, "endLine": 29, "note": "HTTP errors: only 429 and 5xx", "beat": 0 },
+          { "startLine": 30, "endLine": 31, "note": "Network errors: TypeError", "beat": 1 },
+          { "startLine": 16, "endLine": 22, "note": "Retry-After as seconds or a date", "beat": 2 }
         ],
         "caption": null
       },
@@ -174,41 +147,29 @@
       "targetSeconds": null
     },
     {
-      "id": "s5",
+      "id": "s6",
       "role": "before-after",
       "title": "One request during an outage",
       "narration": [
         {
           "text": "Before, the first failure went straight to the caller.",
-          "evidence": ["F3.H3"]
+          "evidence": ["F2.H2"]
         },
         {
           "text": "Now, in the first new test, no response means a backoff wait, and a 503 waits as Retry-After says.",
-          "evidence": ["F7.H1", "F3.H2", "F6.H1"]
+          "evidence": ["F5.H1", "F2.H1", "F4.H1"]
         },
         {
           "text": "The third attempt returns the forecast.",
-          "evidence": ["F7.H1", "F3.H3"]
+          "evidence": ["F5.H1", "F2.H2"]
         }
       ],
       "visual": {
         "type": "flow",
         "actors": [
-          {
-            "id": "caller",
-            "label": "Your code",
-            "kind": "user"
-          },
-          {
-            "id": "client",
-            "label": "WeatherClient",
-            "kind": "module"
-          },
-          {
-            "id": "api",
-            "label": "Weather API",
-            "kind": "external"
-          }
+          { "id": "caller", "label": "Your code", "kind": "user" },
+          { "id": "client", "label": "WeatherClient", "kind": "module" },
+          { "id": "api", "label": "Weather API", "kind": "external" }
         ],
         "steps": [
           {
@@ -218,7 +179,7 @@
             "detail": null,
             "kind": "call",
             "beat": 0,
-            "evidence": ["F7.H1"]
+            "evidence": ["F5.H1"]
           },
           {
             "from": "client",
@@ -227,7 +188,7 @@
             "detail": "attempt 1",
             "kind": "request",
             "beat": 0,
-            "evidence": ["F3.H3"]
+            "evidence": ["F2.H2"]
           },
           {
             "from": "api",
@@ -236,7 +197,7 @@
             "detail": "TypeError",
             "kind": "response",
             "beat": 1,
-            "evidence": ["F7.H1"]
+            "evidence": ["F5.H1"]
           },
           {
             "from": "client",
@@ -245,7 +206,7 @@
             "detail": "attempt 2",
             "kind": "request",
             "beat": 1,
-            "evidence": ["F6.H1"]
+            "evidence": ["F4.H1"]
           },
           {
             "from": "api",
@@ -254,7 +215,7 @@
             "detail": "Retry-After: 0",
             "kind": "response",
             "beat": 1,
-            "evidence": ["F7.H1"]
+            "evidence": ["F5.H1"]
           },
           {
             "from": "client",
@@ -263,7 +224,7 @@
             "detail": "attempt 3",
             "kind": "request",
             "beat": 2,
-            "evidence": ["F3.H2", "F6.H1"]
+            "evidence": ["F2.H1", "F4.H1"]
           },
           {
             "from": "api",
@@ -272,7 +233,7 @@
             "detail": null,
             "kind": "response",
             "beat": 2,
-            "evidence": ["F7.H1"]
+            "evidence": ["F5.H1"]
           },
           {
             "from": "client",
@@ -281,7 +242,7 @@
             "detail": null,
             "kind": "response",
             "beat": 2,
-            "evidence": ["F7.H1"]
+            "evidence": ["F5.H1"]
           }
         ]
       },
@@ -290,17 +251,17 @@
       "targetSeconds": null
     },
     {
-      "id": "s6",
+      "id": "s7",
       "role": "proof",
       "title": "The new tests",
       "narration": [
         {
           "text": "Another test answers with a 404, and checks that it was fetched only once.",
-          "evidence": ["F7.H1"]
+          "evidence": ["F5.H1"]
         },
         {
           "text": "A third keeps every backoff wait under the cap.",
-          "evidence": ["F7.H1"]
+          "evidence": ["F5.H1"]
         },
         {
           "text": "The coding agent reports that npm test passed.",
@@ -309,133 +270,15 @@
       ],
       "visual": {
         "type": "code",
-        "ref": {
-          "path": "test/retry.test.ts",
-          "side": "head",
-          "startLine": 21,
-          "endLine": 34
-        },
+        "ref": { "path": "test/retry.test.ts", "side": "head", "startLine": 21, "endLine": 34 },
         "mode": "snippet",
         "focus": [
-          {
-            "startLine": 21,
-            "endLine": 27,
-            "note": "A 404 is fetched once",
-            "beat": 0
-          },
-          {
-            "startLine": 29,
-            "endLine": 34,
-            "note": "Every wait stays under the cap",
-            "beat": 1
-          }
+          { "startLine": 21, "endLine": 27, "note": "A 404 is fetched once", "beat": 0 },
+          { "startLine": 29, "endLine": 34, "note": "Every wait stays under the cap", "beat": 1 }
         ],
         "caption": null
       },
       "visualDescription": "Two of the new tests: a 404 is not retried, and the backoff never goes over its cap.",
-      "transition": "slide",
-      "targetSeconds": null
-    },
-    {
-      "id": "s7",
-      "role": "big-picture",
-      "title": "Where the change lives",
-      "narration": [
-        {
-          "text": "withRetry is a separate helper, so other calls can reuse it.",
-          "evidence": ["F6", "S14", "NOTES"]
-        },
-        {
-          "text": "loadConfig reads three new retry settings.",
-          "evidence": ["S8", "F4.H2"]
-        },
-        {
-          "text": "The defaults: three retries, a 250 millisecond base delay and a four second cap.",
-          "evidence": ["S10", "R3", "F6.H1"]
-        }
-      ],
-      "visual": {
-        "type": "architecture",
-        "direction": "LR",
-        "nodes": [
-          {
-            "id": "caller",
-            "label": "Your code",
-            "detail": "getForecast(city)",
-            "kind": "user",
-            "status": "unchanged",
-            "beat": 0,
-            "evidence": ["S6"]
-          },
-          {
-            "id": "client",
-            "label": "WeatherClient",
-            "detail": "src/client.ts",
-            "kind": "module",
-            "status": "modified",
-            "beat": 0,
-            "evidence": ["F3", "S5"]
-          },
-          {
-            "id": "retry",
-            "label": "withRetry",
-            "detail": "src/retry.ts",
-            "kind": "module",
-            "status": "added",
-            "beat": 0,
-            "evidence": ["F6", "S14"]
-          },
-          {
-            "id": "config",
-            "label": "loadConfig",
-            "detail": "WEATHER_RETRIES",
-            "kind": "config",
-            "status": "modified",
-            "beat": 1,
-            "evidence": ["F4.H2", "S8"]
-          },
-          {
-            "id": "api",
-            "label": "Weather API",
-            "detail": "GET /v1/forecast",
-            "kind": "external",
-            "status": "unchanged",
-            "beat": 0,
-            "evidence": ["F3.H3"]
-          }
-        ],
-        "edges": [
-          {
-            "from": "caller",
-            "to": "client",
-            "label": "getForecast()",
-            "status": "unchanged",
-            "beat": 0
-          },
-          {
-            "from": "client",
-            "to": "retry",
-            "label": "every attempt",
-            "status": "added",
-            "beat": 0
-          },
-          {
-            "from": "client",
-            "to": "api",
-            "label": "GET",
-            "status": "unchanged",
-            "beat": 0
-          },
-          {
-            "from": "config",
-            "to": "client",
-            "label": "retry options",
-            "status": "added",
-            "beat": 1
-          }
-        ]
-      },
-      "visualDescription": "The caller, the client, the new retry helper, the config and the weather API, with the new connections highlighted.",
       "transition": "slide",
       "targetSeconds": null
     },
@@ -446,11 +289,11 @@
       "narration": [
         {
           "text": "The timeout applies per attempt, so the worst case grows with every retry.",
-          "evidence": ["NOTES", "F3.H3"]
+          "evidence": ["NOTES", "F2.H2"]
         },
         {
           "text": "A long Retry-After is used as sent, without the delay cap.",
-          "evidence": ["NOTES", "F6.H1"]
+          "evidence": ["NOTES", "F4.H1"]
         },
         {
           "text": "And WeatherError and WeatherConfig changed shape, so check the callers.",
@@ -464,38 +307,23 @@
             "title": "Timeout is per attempt",
             "detail": "Each attempt can wait the full WEATHER_TIMEOUT_MS. Check that the worst case is acceptable.",
             "severity": "medium",
-            "ref": {
-              "path": "src/client.ts",
-              "side": "head",
-              "startLine": 50,
-              "endLine": 53
-            },
-            "evidence": ["NOTES", "F3.H3"],
+            "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 45, "endLine": 48 },
+            "evidence": ["NOTES", "F2.H2"],
             "beat": 0
           },
           {
             "title": "Retry-After is not capped",
             "detail": "A long Retry-After is used as sent. maxDelayMs only caps the backoff.",
             "severity": "medium",
-            "ref": {
-              "path": "src/retry.ts",
-              "side": "head",
-              "startLine": 39,
-              "endLine": 40
-            },
-            "evidence": ["NOTES", "F6.H1"],
+            "ref": { "path": "src/retry/with-retry.ts", "side": "head", "startLine": 39, "endLine": 40 },
+            "evidence": ["NOTES", "F4.H1"],
             "beat": 1
           },
           {
             "title": "Two signatures changed",
             "detail": "WeatherError takes an optional retryAfterMs. WeatherConfig gains the retry options. Check the callers.",
             "severity": "low",
-            "ref": {
-              "path": "src/client.ts",
-              "side": "head",
-              "startLine": 10,
-              "endLine": 18
-            },
+            "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 5, "endLine": 14 },
             "evidence": ["R1", "S2", "S7"],
             "beat": 2
           }
@@ -511,60 +339,35 @@
       "title": "Timeout is per attempt",
       "detail": "Each attempt can wait the full WEATHER_TIMEOUT_MS. Check that the worst case is acceptable.",
       "severity": "medium",
-      "ref": {
-        "path": "src/client.ts",
-        "side": "head",
-        "startLine": 50,
-        "endLine": 53
-      },
-      "evidence": ["NOTES", "F3.H3"]
+      "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 45, "endLine": 48 },
+      "evidence": ["NOTES", "F2.H2"]
     },
     {
       "title": "Retry-After is not capped",
       "detail": "A long Retry-After is used as sent. maxDelayMs only caps the backoff.",
       "severity": "medium",
-      "ref": {
-        "path": "src/retry.ts",
-        "side": "head",
-        "startLine": 39,
-        "endLine": 40
-      },
-      "evidence": ["NOTES", "F6.H1"]
+      "ref": { "path": "src/retry/with-retry.ts", "side": "head", "startLine": 39, "endLine": 40 },
+      "evidence": ["NOTES", "F4.H1"]
     },
     {
       "title": "Two signatures changed",
       "detail": "WeatherError takes an optional retryAfterMs. WeatherConfig gains the retry options. Check the callers.",
       "severity": "low",
-      "ref": {
-        "path": "src/client.ts",
-        "side": "head",
-        "startLine": 10,
-        "endLine": 18
-      },
+      "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 5, "endLine": 14 },
       "evidence": ["R1", "S2", "S7"]
     },
     {
       "title": "Any TypeError counts as a network error",
       "detail": "retryDecision retries every TypeError, including one thrown by a bug. Check that this is wanted.",
       "severity": "low",
-      "ref": {
-        "path": "src/client.ts",
-        "side": "head",
-        "startLine": 35,
-        "endLine": 36
-      },
-      "evidence": ["F3.H2", "S4"]
+      "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 30, "endLine": 31 },
+      "evidence": ["F2.H1", "S4"]
     },
     {
       "title": "Timeouts are not retried",
       "detail": "A timed-out attempt fails at once. Confirm that is what callers want.",
       "severity": "low",
-      "ref": {
-        "path": "src/client.ts",
-        "side": "head",
-        "startLine": 35,
-        "endLine": 36
-      },
+      "ref": { "path": "src/client/weather-client.ts", "side": "head", "startLine": 30, "endLine": 31 },
       "evidence": ["NOTES", "S4"]
     }
   ],

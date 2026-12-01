@@ -1,4 +1,4 @@
-- Retries live in a small reusable helper, src/retry.ts (withRetry), so other calls can use it later.
+- Retries live in a small reusable helper, src/retry/with-retry.ts (withRetry), so other calls can use it later.
 - Backoff uses "full jitter": a random wait between 0 and min(maxDelayMs, baseDelayMs * 2^attempt). This spreads retries out when many clients fail at once.
 - If the API sends Retry-After, in seconds or as an HTTP date, that wait is used instead of the computed backoff.
 - Only network errors, 429 and 5xx are retried. Other 4xx errors such as 400 or 404 fail at once.

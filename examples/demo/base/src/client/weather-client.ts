@@ -1,10 +1,5 @@
-import type { WeatherConfig } from './config.ts';
-
-export interface Forecast {
-  city: string;
-  temperatureC: number;
-  summary: string;
-}
+import type { WeatherConfig } from '../config/load-config.ts';
+import { type Forecast, parseForecast } from '../forecast/parse-forecast.ts';
 
 export class WeatherError extends Error {
   readonly status: number;
@@ -31,6 +26,6 @@ export class WeatherClient {
     if (!response.ok) {
       throw new WeatherError(`Forecast failed with status ${response.status}`, response.status);
     }
-    return (await response.json()) as Forecast;
+    return parseForecast(await response.json());
   }
 }
