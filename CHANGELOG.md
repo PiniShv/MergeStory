@@ -2,6 +2,14 @@
 
 All notable changes to MergeStory are listed here, newest first.
 
+## Unreleased
+
+### Docs
+
+- **Changed:** the website and the README say that a larger change opens with a map, and that a region of a
+  recording can be hidden for only a part of the clip. They also say that their video frames come from a video
+  made with version 1.9.
+
 ## 1.10.0
 
 ### Skill and plugin
