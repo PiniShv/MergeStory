@@ -7,8 +7,10 @@ All notable changes to MergeStory are listed here, newest first.
 ### Docs
 
 - **Changed:** the website and the README say that a larger change opens with a map, and that a region of a
-  recording can be hidden for only a part of the clip. They also say that their video frames come from a video
-  made with version 1.9.
+  recording can be hidden for only a part of the clip.
+- **Changed:** the weather demo now touches three parts that import each other, so its video opens with a map.
+  The website, the README and the demo watch page use the new video, and `examples/demo/storyboard.json` is its
+  storyboard. The two-repositories example puts its big picture right after why.
 
 ## 1.10.0
 

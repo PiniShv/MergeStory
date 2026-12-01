@@ -15,7 +15,7 @@ MergeStory turns a pull request into a short narrated video:<br>
 [![npm version](https://img.shields.io/npm/v/mergestory.svg)](https://www.npmjs.com/package/mergestory)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-<a href="https://mergestory.pinishv.com"><img src="docs/assets/frame-mission.webp" alt="The opening frame of a MergeStory video: Retry temporary failures with exponential backoff. Plus 148, minus 12, across 7 files." width="100%"></a>
+<a href="https://mergestory.pinishv.com"><img src="docs/assets/frame-mission.webp" alt="The opening frame of a MergeStory video: Retry temporary failures with exponential backoff. Plus 146, minus 11, across 5 files." width="100%"></a>
 
 </div>
 
@@ -28,16 +28,16 @@ is made on your machine, and it stays there until you share it. Open source, und
 
 <table>
 <tr>
+<td width="50%"><b>The big picture.</b> A larger change shows a map right after why: the parts that changed and the code they use. Arrows show which part imports which.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a map of four parts. Client and config are marked changed and retry is marked new. Forecast is unchanged code that the change imports."></td>
 <td width="50%"><b>The real code, line by line.</b> The key lines light up as the narrator explains them.<br><br><img src="docs/assets/frame-code.webp" alt="A video frame with the code of a retry loop. Two lines are highlighted, with a short note."></td>
-<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
 </tr>
 <tr>
-<td width="50%"><b>The big picture.</b> A diagram shows the parts that changed and how they connect. A larger change opens with a map of them, right after why.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
+<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
 <td width="50%"><b>What to review.</b> Two or three places to read closely, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of three items, each with a file and line numbers."></td>
 </tr>
 </table>
 
-These frames are from a real video, made with version 1.9. [Watch it on YouTube](https://www.youtube.com/watch?v=RjTVZZuFZgQ), or open
+These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=J8CS6-FNvyg), or open
 its [watch page](https://mergestory.pinishv.com/demo/) with the chapters, the review checklist and every claim,
 linked to the code.
 

@@ -1020,8 +1020,10 @@ describe('prepareAuthoring: AUTHORING.md', () => {
   });
 
   it('says that the word budget is a limit, and what the longest video does', async () => {
+    // A shorter target than the demo's own 110 s, so that its storyboard is over this budget.
+    const config = { targetDurationSec: 90 };
     const result = await prepareAuthoring({
-      ...options({ withContext: false }),
+      ...options({ withContext: false, config }),
       outDir: join(base, 'authoring-budget'),
     });
     const guide = await readFile(result.files.guide, 'utf8');
@@ -1035,11 +1037,11 @@ describe('prepareAuthoring: AUTHORING.md', () => {
     const budget = Number(/about (\d+) words of narration in total/.exec(guide)?.[1]);
     const board = await readJson<Storyboard>(join(DEMO, 'storyboard.json'));
     expect(narrationWords(board)).toBeGreaterThan(budget);
-    const checked = await checkStoryboard({ ...options(), storyboard: board });
+    const checked = await checkStoryboard({ ...options({ config }), storyboard: board });
     expect(
       checked.warnings.filter((w) => w.code === 'over-length' || w.code === 'narration-over-budget'),
     ).toEqual([]);
-    const planned = await plan({ storyboard: board });
+    const planned = await plan({ config, storyboard: board });
     expect(planned.scenes).toHaveLength(board.scenes.length);
     expect(planned.warnings.filter((w) => w.includes('--max-duration'))).toEqual([]);
   });

@@ -502,7 +502,7 @@ h1 span{display:block}
 <p class="note">Open source · <code>npm install -g mergestory</code></p>
 </div>
 <div class="stage">
-<a href="https://www.youtube.com/watch?v=i4SWSSwX3kM" target="_blank" rel="noopener" data-title="MergeStory: your pull request, explained (film)"><span class="sr">Play the film, 54 seconds. </span><img src="assets/frame-mission.webp" width="1600" height="900" alt="The opening frame of a MergeStory video. The title reads: Retry temporary failures with exponential backoff. Under it: plus 148, minus 12, across 7 files. A caption says: Now the weather client retries temporary failures on its own." fetchpriority="high"><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span></a>
+<a href="https://www.youtube.com/watch?v=i4SWSSwX3kM" target="_blank" rel="noopener" data-title="MergeStory: your pull request, explained (film)"><span class="sr">Play the film, 54 seconds. </span><img src="assets/frame-mission.webp" width="1600" height="900" alt="The opening frame of a MergeStory video. The title reads: Retry temporary failures with exponential backoff. Under it: plus 146, minus 11, across 5 files. A caption says: Now the weather client retries temporary failures on its own." fetchpriority="high"><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span></a>
 </div>
 </section>
 
@@ -524,7 +524,7 @@ h1 span{display:block}
 <ul class="cards reel">
 <li><a href="https://www.youtube.com/watch?v=wYy6Br_SMSw" target="_blank" rel="noopener" data-title="MergeStory explains a real 94-file pull request"><span class="ph"><img src="assets/poster-pull-request.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">2:01</span></span><h3>A real pull request, 94 files.</h3><p>The change that added screen recordings to MergeStory itself.<span class="sr"> Play the video, 2 minutes 1 second.</span></p></a></li>
 <li><a href="https://www.youtube.com/watch?v=bmOhfZGcN00" target="_blank" rel="noopener" data-title="MergeStory demo: a bug fix you can see"><span class="ph"><img src="assets/poster-bug-fix.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">1:17</span></span><h3>A bug fix you can see.</h3><p>A demo project: the bug on a real recording, then the fix and the real output of a check.<span class="sr"> Play the video, 1 minute 17 seconds.</span></p></a></li>
-<li><a href="https://www.youtube.com/watch?v=RjTVZZuFZgQ" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><span class="ph"><img src="assets/poster-feature.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">1:53</span></span><h3>A new feature.</h3><p>A demo project: a weather client learns to retry, explained line by line.<span class="sr"> Play the video, 1 minute 53 seconds.</span></p></a></li>
+<li><a href="https://www.youtube.com/watch?v=J8CS6-FNvyg" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><span class="ph"><img src="assets/poster-feature.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">1:50</span></span><h3>A new feature.</h3><p>A demo project: a weather client learns to retry. A map of the parts it touches, then the code line by line.<span class="sr"> Play the video, 1 minute 50 seconds.</span></p></a></li>
 </ul>
 </div>
 </section>
@@ -543,8 +543,8 @@ h1 span{display:block}
 </ul>
 </div>
 <ul class="claims card" aria-label="Two narration lines of the demo video with their evidence, and one kind of line that the checks remove">
-<li><span class="m" aria-hidden="true">✓</span><q>retryDecision retries a WeatherError only for 429 and 5xx. A 404 fails at once.</q><code>src/client.ts:31-37</code></li>
-<li><span class="m" aria-hidden="true">✓</span><q>The defaults: three retries, a 250 millisecond base delay and a four second cap.</q><code>src/retry.ts:8</code></li>
+<li><span class="m" aria-hidden="true">✓</span><q>retryDecision retries a WeatherError only for 429 and 5xx. A 404 fails at once.</q><code>src/client/weather-client.ts:26-32</code></li>
+<li><span class="m" aria-hidden="true">✓</span><q>The defaults: three retries, a 250 millisecond base delay and a four second cap.</q><code>src/retry/with-retry.ts:8</code></li>
 <li class="no"><span class="m" aria-hidden="true">✕</span><q>All tests pass.</q><span>A line like this is removed when no test results were supplied.</span></li>
 </ul>
 </div>
@@ -573,12 +573,16 @@ h1 span{display:block}
 <div class="wrap">
 <div class="head">
 <h2 id="h-video">Everything a reviewer needs, in one video.</h2>
-<p class="lead">Animated diagrams, the real code and captions. About a minute for a small change, up to two and a half for a big one. These frames are from a real video, made with version 1.9.</p>
+<p class="lead">Animated diagrams, the real code and captions. About a minute for a small change, up to two and a half for a big one. These frames are from a real video.</p>
 </div>
 <ol class="chs">
 <li class="ch on">
 <div class="ch-t"><p class="ch-k">The mission</p><h3>It starts with why.</h3><p>The task and the problem it solves, before any code.</p></div>
 <figure class="ch-f"><img src="assets/frame-problem.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with two cards. The problem: forecast requests fail when the API is busy, and callers retry by hand. The goal: retry temporary failures automatically, and fail fast on everything else."></figure>
+</li>
+<li class="ch">
+<div class="ch-t"><p class="ch-k">The big picture</p><h3>See where the change sits.</h3><p>A larger change shows a map right after why: the parts that changed and the code they use. Arrows show which part imports which.</p></div>
+<figure class="ch-f"><img src="assets/frame-diagram.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a map of four parts. Client and config are marked changed and retry is marked new. Forecast is unchanged code that the change imports. Arrows show which part imports which."></figure>
 </li>
 <li class="ch">
 <div class="ch-t"><p class="ch-k">The key change</p><h3>The real code, line by line.</h3><p>The key lines light up as the narrator explains them. The code is read from your repository, never generated.</p></div>
@@ -589,16 +593,12 @@ h1 span{display:block}
 <figure class="ch-f"><img src="assets/frame-flow.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK on the third attempt."></figure>
 </li>
 <li class="ch">
-<div class="ch-t"><p class="ch-k">The big picture</p><h3>See where the change sits.</h3><p>A diagram shows the parts that changed and how they connect. A larger change opens with a map of them, right after why.</p></div>
-<figure class="ch-f"><img src="assets/frame-diagram.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new, with labelled arrows between them."></figure>
-</li>
-<li class="ch">
 <div class="ch-t"><p class="ch-k">What to review</p><h3>Know where to look.</h3><p>Two or three places to read closely, each with a file and a line.</p></div>
 <figure class="ch-f"><img src="assets/frame-review.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a review checklist of three items. Two are medium priority and one is low. Each one names a file and line numbers."></figure>
 </li>
 </ol>
 <p class="after">
-<a class="go" href="https://www.youtube.com/watch?v=RjTVZZuFZgQ" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch this video</a>
+<a class="go" href="https://www.youtube.com/watch?v=J8CS6-FNvyg" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch this video</a>
 <a class="go chev" href="demo/">Open its watch page</a>
 </p>
 </div>
