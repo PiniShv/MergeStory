@@ -190,6 +190,20 @@ function splitIdentifiers(text: string): string {
 }
 
 /**
+ * An issue key whose project part ends in a digit (ABC12-4567, A1B2-99) is a name, but the voice
+ * library reads a hyphen between two digits as a range ("ABC12 to 4567"), so the hyphen becomes a
+ * space. Not a comma: the library splits the text at a comma, and its speech engine can then read a
+ * short project part as a word ("AB12," as "ab twelve"). The project part stays whole, because a
+ * spelled-out lone A is read as the word "a" (see splitIdentifiers). Chained tokens (ABC12-4567-2),
+ * lower-case ones (branch names), tokens next to a slash (paths, links) and plain ranges ("lines
+ * 21-35", no capital) are left alone. FY25-26, Q3-2026 and ES2015-2020 have the same shape and lose
+ * their "to" ("FY25 26"), which is accepted. Runs after links and paths are rewritten.
+ */
+function separateIssueKeys(text: string): string {
+  return text.replace(/(?<![\w/-])([A-Z][A-Z0-9]*\d)-(\d+)(?![\w/-])/g, '$1 $2');
+}
+
+/**
  * Words that people say as words even when they are written in capitals: common short words,
  * code words (MAX_RETRIES, DEV, ZIP) and abbreviations said as a word (RAM, GIF, LAN).
  */
@@ -563,6 +577,7 @@ export function toSpokenText(text: string): string {
   out = expandAbbreviations(out);
   out = replaceTerms(out);
   out = replacePaths(out);
+  out = separateIssueKeys(out);
   out = expandSymbols(out);
   out = expandUnits(out);
   out = splitIdentifiers(out);
@@ -572,9 +587,9 @@ export function toSpokenText(text: string): string {
 
 /**
  * Spoken text for the configured narration language. The wording rules above are English, so
- * other languages only get markup removal and whitespace clean-up.
+ * other languages only get markup removal, the issue-key rule and whitespace clean-up.
  */
 export function toSpokenTextFor(text: string, language: string): string {
   if (/^en(?:[-_]|$)/i.test(language)) return toSpokenText(text);
-  return tidy(markupToSentences(normalizeCharacters(text)).replace(/•{3,}/g, ''));
+  return tidy(separateIssueKeys(markupToSentences(normalizeCharacters(text)).replace(/•{3,}/g, '')));
 }
