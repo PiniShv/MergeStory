@@ -2,7 +2,15 @@
 
 All notable changes to MergeStory are listed here, newest first.
 
-## Unreleased
+## 1.10.0
+
+### Skill and plugin
+
+- The skill installs `mergestory@1.10.0`. It still asks for 1.5.0 or newer.
+- **Added:** a region of a recording in `redact.json` can be hidden for a part of the clip, with `"from"` and
+  `"to"`. This needs engine 1.10.0 or newer; an older engine refuses them with an error.
+- **Changed:** the troubleshooting guide lists the `map-mark-unchanged` warning, the `N` ids that `no-evidence`
+  accepts, and the errors of a region hidden for a part of a clip.
 
 ### Engine
 
