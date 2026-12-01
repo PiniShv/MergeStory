@@ -497,7 +497,7 @@ error holds them in `error.details.errors`. When `validate` fails, read `errors`
 
 ## The example
 
-[`examples/demo/storyboard.json`](../examples/demo/storyboard.json) is a complete storyboard with nine
+[`examples/demo/storyboard.json`](../examples/demo/storyboard.json) is a complete storyboard with eight
 scenes. It was written for the change in the demo repository, which [`examples/demo/README.md`](../examples/demo/README.md)
 sets up. Check it and render it like this:
 

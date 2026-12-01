@@ -62,7 +62,7 @@ jobs:
             console.log("rendered", result.durationSec, "s of video in", result.elapsedSec, "s,", size, "bytes");
             const scenes = result.scenes ?? [];
             const used = result.evidenceUsed ?? [];
-            if (result.ok !== true || scenes.length !== 9 || !used.includes("T1")) {
+            if (result.ok !== true || scenes.length !== 8 || !used.includes("T1")) {
               console.error("unexpected result", { ok: result.ok, scenes: scenes.length, evidenceUsed: used });
               process.exit(1);
             }

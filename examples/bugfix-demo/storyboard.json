@@ -110,63 +110,6 @@
     },
     {
       "id": "s4",
-      "role": "proof",
-      "title": "The page after the fix",
-      "narration": [
-        {
-          "text": "Same steps, with the fix.",
-          "evidence": ["TASK", "RC2"]
-        },
-        {
-          "text": "Now it says 5.",
-          "evidence": ["TASK", "RC2"]
-        }
-      ],
-      "visual": {
-        "type": "recording",
-        "recordingId": "RC2",
-        "caption": null,
-        "trim": null,
-        "speed": 3,
-        "zoom": null,
-        "highlights": [{ "x": 0.05, "y": 0.58, "w": 0.32, "h": 0.14, "label": "5 items", "beat": 1 }],
-        "focus": null
-      },
-      "visualDescription": "The recorded basket page after the fix: the count reads 5 items.",
-      "transition": "slide",
-      "targetSeconds": null
-    },
-    {
-      "id": "s5",
-      "role": "under-the-hood",
-      "title": "The real output",
-      "narration": [
-        {
-          "text": "The real check: joined text gives 23.",
-          "evidence": ["L1.2", "T2"]
-        },
-        {
-          "text": "Added numbers give 5 items.",
-          "evidence": ["L1.3", "T2"]
-        }
-      ],
-      "visual": {
-        "type": "log",
-        "logId": "L1",
-        "startLine": 1,
-        "endLine": 7,
-        "focus": [
-          { "startLine": 2, "endLine": 2, "note": "Text joined: 23", "beat": 0 },
-          { "startLine": 3, "endLine": 3, "note": "Numbers added: 5 items", "beat": 1 }
-        ],
-        "caption": null
-      },
-      "visualDescription": "The real output of the check: the old way gives 23, the fixed code gives 5 items.",
-      "transition": "slide",
-      "targetSeconds": null
-    },
-    {
-      "id": "s6",
       "role": "before-after",
       "title": "Before and after",
       "narration": [
@@ -204,6 +147,67 @@
       "targetSeconds": null
     },
     {
+      "id": "s5",
+      "role": "proof",
+      "title": "The page after the fix",
+      "narration": [
+        {
+          "text": "Same steps, with the fix.",
+          "evidence": ["TASK", "RC2"]
+        },
+        {
+          "text": "Now it says 5.",
+          "evidence": ["TASK", "RC2"]
+        }
+      ],
+      "visual": {
+        "type": "recording",
+        "recordingId": "RC2",
+        "caption": null,
+        "trim": null,
+        "speed": 3,
+        "zoom": null,
+        "highlights": [{ "x": 0.05, "y": 0.58, "w": 0.32, "h": 0.14, "label": "5 items", "beat": 1 }],
+        "focus": null
+      },
+      "visualDescription": "The recorded basket page after the fix: the count reads 5 items.",
+      "transition": "slide",
+      "targetSeconds": null
+    },
+    {
+      "id": "s6",
+      "role": "proof",
+      "title": "The real output",
+      "narration": [
+        {
+          "text": "The real check: joined text gives 23.",
+          "evidence": ["L1.2", "T2"]
+        },
+        {
+          "text": "Added numbers give 5 items.",
+          "evidence": ["L1.3", "T2"]
+        },
+        {
+          "text": "The coding agent reported npm test passed.",
+          "evidence": ["T1"]
+        }
+      ],
+      "visual": {
+        "type": "log",
+        "logId": "L1",
+        "startLine": 1,
+        "endLine": 7,
+        "focus": [
+          { "startLine": 2, "endLine": 2, "note": "Text joined: 23", "beat": 0 },
+          { "startLine": 3, "endLine": 3, "note": "Numbers added: 5 items", "beat": 1 }
+        ],
+        "caption": null
+      },
+      "visualDescription": "The real output of the check: the old way gives 23, the fixed code gives 5 items.",
+      "transition": "slide",
+      "targetSeconds": null
+    },
+    {
       "id": "s7",
       "role": "review",
       "title": "What to check",
@@ -211,10 +215,6 @@
         {
           "text": "Number also accepts values like 1e2, which the page does not block.",
           "evidence": ["NOTES", "F1.H1"]
-        },
-        {
-          "text": "The coding agent reported npm test passed.",
-          "evidence": ["T1"]
         }
       ],
       "visual": {
