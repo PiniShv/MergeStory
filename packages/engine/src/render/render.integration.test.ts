@@ -83,8 +83,13 @@ const STUB_RUNTIME = `
 
 /** Few frames per second keep the tests quick; segments are still four seconds long. */
 const STUB_FPS = 12;
+/** Chrome 158 on macOS keeps its window at least 500 px wide, so a narrower frame comes out wider. */
+const STUB_WIDTH = 640;
+const STUB_HEIGHT = 360;
+/** The middle pixel of a gray stub frame, as an index into its bytes. */
+const STUB_CENTRE = (STUB_HEIGHT / 2) * STUB_WIDTH + STUB_WIDTH / 2;
 
-function stubPlan(durationSec: number, fps = STUB_FPS, width = 320, height = 180): RenderPlan {
+function stubPlan(durationSec: number, fps = STUB_FPS, width = STUB_WIDTH, height = STUB_HEIGHT): RenderPlan {
   return {
     version: 1,
     width,
@@ -226,22 +231,28 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
       ctx,
     );
 
-    expect(result).toMatchObject({ width: 320, height: 180, fps: STUB_FPS, frames: 168, reusedFrames: 19 });
+    expect(result).toMatchObject({
+      width: STUB_WIDTH,
+      height: STUB_HEIGHT,
+      fps: STUB_FPS,
+      frames: 168,
+      reusedFrames: 19,
+    });
     expect(result.videoPath).toBe(join(out, 'video.mp4'));
     expect(result.posterPath).toBe(join(out, 'poster.jpg'));
     expect(result.durationSec).toBeCloseTo(14, 1);
     expect(result.sizeBytes).toBe((await stat(result.videoPath)).size);
 
-    const frames = await grayFrames(result.videoPath, 320, 180);
+    const frames = await grayFrames(result.videoPath, STUB_WIDTH, STUB_HEIGHT);
     expect(frames).toHaveLength(168);
     for (let i = 0; i < frames.length; i++) {
-      const centre = frames[i]![90 * 320 + 160]!;
+      const centre = frames[i]![STUB_CENTRE]!;
       expect(Math.abs(centre - levelOf(i)), `frame ${i}`).toBeLessThanOrEqual(4);
     }
 
     // The poster is the frame 1.5 s in (this plan has no title scene).
     const poster = await readFile(result.posterPath!);
-    expect(detectImage(poster)).toMatchObject({ mime: 'image/jpeg', width: 320, height: 180 });
+    expect(detectImage(poster)).toMatchObject({ mime: 'image/jpeg', width: STUB_WIDTH, height: STUB_HEIGHT });
     const decoded = await runCommand(tools!.ffmpeg, [
       '-hide_banner',
       '-loglevel',
@@ -254,7 +265,7 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
       'rawvideo',
       'pipe:1',
     ]);
-    expect(Math.abs(decoded.stdoutBuffer[90 * 320 + 160]! - levelOf(1.5 * STUB_FPS))).toBeLessThanOrEqual(4);
+    expect(Math.abs(decoded.stdoutBuffer[STUB_CENTRE]! - levelOf(1.5 * STUB_FPS))).toBeLessThanOrEqual(4);
 
     // Progress: only 'render' events, never decreasing, at least 2% apart until the end.
     const progress = events.filter((e) => e.status === 'progress');
@@ -577,7 +588,11 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
       'frame-0003.25.png',
     ]);
     for (const file of files) {
-      expect(detectImage(await readFile(file))).toMatchObject({ mime: 'image/png', width: 320, height: 180 });
+      expect(detectImage(await readFile(file))).toMatchObject({
+        mime: 'image/png',
+        width: STUB_WIDTH,
+        height: STUB_HEIGHT,
+      });
     }
     await expect(
       renderStillFrames(plan, [-1], out, testContext({ config, home: out, runDir: out }).ctx, {
@@ -681,6 +696,14 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
     it('gives the same video whichever browser draws which segment', async () => {
       // A plan built from the sample change: scenes, code, diagram and transitions across segment borders.
       const base = sample();
+      // The third scene (from 9.75 s to 14.75 s) as a map: boxes, arrows, then two marks on one beat.
+      base.storyboard.scenes[2]!.visual = {
+        type: 'map',
+        marks: [
+          { id: 'M2', beat: 0 },
+          { id: 'M1', beat: 0 },
+        ],
+      };
       const timeline = buildTimeline(base.storyboard, sampleNarration(base.storyboard));
       const built = await buildRenderPlan(
         {
@@ -696,7 +719,11 @@ describe.skipIf(!available)('rendering with a real browser and FFmpeg', () => {
         },
         testContext({ config, home: dir, runDir: dir }).ctx,
       );
-      const plan: RenderPlan = { ...built, width: 640, height: 360, fps: 12, durationSec: 10 };
+      expect(built.scenes[2]!.visual).toMatchObject({
+        type: 'architecture',
+        marks: [{ id: 'M2' }, { id: 'M1' }],
+      });
+      const plan: RenderPlan = { ...built, width: 640, height: 360, fps: 12, durationSec: 15 };
       const render = async (workers: number) => {
         const out = await outDir();
         const renderer = new ChromiumRenderer(config, { workers });

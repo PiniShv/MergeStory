@@ -1,4 +1,5 @@
 /** Rules that depend on the visual type: size limits, evidence ids, on-screen text and internal consistency. */
+import { isDrawable } from '../analyzer/map.ts';
 import { MIN_CLIP_SECONDS } from '../core/recording-frames.ts';
 import {
   type Highlight,
@@ -51,6 +52,10 @@ export function applyVisualLimits(visual: Visual, p: string, run: Run): void {
         'nodes',
         run,
       );
+      break;
+    case 'map':
+      for (const mark of visual.marks) mark.id = mark.id.trim();
+      visual.marks = dedupeById(visual.marks, `${p}.marks`, 'mark', run);
       break;
     case 'flow':
       visual.actors = trimList(
@@ -126,15 +131,36 @@ export function filterVisualEvidence(visual: Visual, p: string, run: Run): void 
       visual.nodes.forEach((node, index) => {
         const path = `${p}.nodes[${index}]`;
         node.evidence = run.validEvidence(node.evidence, `${path}.evidence`);
-        if (node.status !== 'unchanged' && node.evidence.length === 0) {
+        if (node.evidence.length === 0) {
           run.warn(
             path,
             'no-evidence',
-            `node "${node.label}" is ${node.status} but cites no evidence (for example M1 or F2)`,
+            node.status === 'unchanged'
+              ? `node "${node.label}" is unchanged and cites no evidence; cite what shows it (for example N1, or the file that imports it)`
+              : `node "${node.label}" is ${node.status} but cites no evidence (for example M1 or F2)`,
           );
         }
       });
       break;
+    case 'map': {
+      const status = new Map(run.map.boxes.map((box) => [box.id, box.status]));
+      const changed = run.map.boxes.filter((box) => box.status !== 'unchanged').map((box) => box.id);
+      visual.marks = visual.marks.filter((mark, index) => {
+        const path = `${p}.marks[${index}]`;
+        const found = status.get(mark.id);
+        if (found !== undefined && found !== 'unchanged') return true;
+        if (found === 'unchanged') {
+          run.warn(
+            path,
+            'map-mark-unchanged',
+            `"${mark.id}" is unchanged code; mark only the changed parts${changed.length > 0 ? ` (${changed.join(', ')})` : ''}`,
+          );
+        }
+        run.fix(path, `dropped the mark "${mark.id}" because it is not a changed part on the map`);
+        return false;
+      });
+      break;
+    }
     case 'flow':
       visual.steps.forEach((step, index) => {
         const path = `${p}.steps[${index}]`;
@@ -253,6 +279,9 @@ export function cleanVisualText(visual: Visual, p: string, cleaner: TextCleaner)
       break;
     case 'repro':
       // A repro visual holds only step numbers; the text comes from the reproduction and is masked when the plan is built.
+      break;
+    case 'map':
+      // A map holds only ids; its names come from the analysis and are masked when the plan is built.
       break;
     case 'summary':
       visual.points = cleaner.keepTexts(visual.points, `${p}.points`);
@@ -508,6 +537,24 @@ export function checkVisualIntegrity(scene: Scene, p: string, run: Run, cleaner:
         return false;
       });
       if (visual.nodes.length === 0) fallbackToFiles(scene, vp, 'the architecture diagram has no nodes', run);
+      break;
+    }
+    case 'map': {
+      if (!isDrawable(run.map)) {
+        fallbackToFiles(scene, vp, 'the map has fewer than two boxes or no arrow', run);
+        break;
+      }
+      // Every change is marked by the end: a changed part with no mark gets one on the last line.
+      const marked = new Set(visual.marks.map((mark) => mark.id));
+      const missing = run.map.boxes.filter((box) => box.status !== 'unchanged' && !marked.has(box.id));
+      if (missing.length > 0) {
+        const last = Math.max(0, scene.narration.length - 1);
+        visual.marks.push(...missing.map((box) => ({ id: box.id, beat: last })));
+        run.fix(
+          `${vp}.marks`,
+          `marked ${missing.map((box) => `"${box.id}"`).join(', ')} on the last line, so that every changed part on the map is marked`,
+        );
+      }
       break;
     }
     case 'flow': {

@@ -44,6 +44,7 @@ export const MIN_SCENE_SECONDS: Record<VisualType, number> = {
   title: 4,
   code: 6,
   architecture: 7,
+  map: 7,
   flow: 7,
   files: 5,
   mission: 4.5,

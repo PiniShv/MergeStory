@@ -142,6 +142,7 @@ export type {
   LogInput,
   NarrationClip,
   NarrationResult,
+  Neighbour,
   PlanResult,
   ProgressEvent,
   PublishResult,

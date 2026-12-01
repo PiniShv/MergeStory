@@ -21,37 +21,37 @@ MergeStory turns a pull request into a short narrated video:<br>
 
 <br>
 
-A typical video runs from 1 to 3 minutes. It is made on your machine, and it stays there until you
-share it. Open source, under Apache-2.0.
+A typical video runs about a minute for a small change and up to two and a half minutes for a big one. It
+is made on your machine, and it stays there until you share it. Open source, under Apache-2.0.
 
 ## Everything a reviewer needs, in one video
 
 <table>
 <tr>
-<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
 <td width="50%"><b>The real code, line by line.</b> The key lines light up as the narrator explains them.<br><br><img src="docs/assets/frame-code.webp" alt="A video frame with the code of a retry loop. Two lines are highlighted, with a short note."></td>
+<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
 </tr>
 <tr>
-<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
-<td width="50%"><b>What to review.</b> Risky or subtle spots, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of five items, each with a file and line numbers."></td>
+<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
+<td width="50%"><b>What to review.</b> Two or three places to read closely, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of three items, each with a file and line numbers."></td>
 </tr>
 </table>
 
-These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=5WFVH8T0GG4), or open
+These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=RjTVZZuFZgQ), or open
 its [watch page](https://mergestory.pinishv.com/demo/) with the chapters, the review checklist and every claim,
 linked to the code.
 
-More real videos: [a real pull request of 94 files](https://www.youtube.com/watch?v=x63P-LXSH68) (2:25) and
-[a bug fix you can see](https://www.youtube.com/watch?v=oaLRpW8WOS0) (1:29).
+More real videos: [a real pull request of 94 files](https://www.youtube.com/watch?v=wYy6Br_SMSw) (2:01) and
+[a bug fix you can see](https://www.youtube.com/watch?v=bmOhfZGcN00) (1:17).
 
 A video tells the story in this order. A chapter appears only when it has something real to show:
 
 1. **Why:** the problem the change solves, from the pull request, the ticket or your notes. When no source says why, the video says so.
-2. **The bug happening:** the steps that show it, with a screenshot or a recording (only when you supply them).
-3. **The key change:** the most important code first, highlighted line by line.
-4. **Before and after:** what goes in, and what came out before and comes out now.
-5. **The fix working:** the capture of the fix and the real test results (only when you supply them).
-6. **The big picture:** which components changed and how they connect, when more than one did.
+2. **Where it sits:** a map of the parts that changed and the unchanged code they use, each change marked in turn (only for a change big enough to need one).
+3. **The bug happening:** the steps that show it, with a screenshot or a recording (only when you supply them).
+4. **The key change:** the most important code first, highlighted line by line.
+5. **Before and after:** what goes in, and what came out before and comes out now.
+6. **The fix working:** the capture of the fix and the real test results (only when you supply them).
 7. **What to review:** two or three places to read closely, each with a file and line link and the reason. When the pull request says what it leaves out, the video says that too.
 
 There is no recap at the end: every sentence adds something new.
@@ -87,7 +87,7 @@ there, next to the code. No new tab.
 - **Nothing loads until you click.** No request goes to a video host before that.
 - **No data, no settings, no account.** Free and open source.
 
-**[Add to Chrome](https://chromewebstore.google.com/detail/mergestory/kgchkgdmnjfbkabmmcnmhjkndehhcehl)** · [Watch the 30-second film](https://www.youtube.com/watch?v=80lZhMxjrs0) · [Source](https://github.com/PiniShv/mergestory-chrome)
+**[Add to Chrome](https://chromewebstore.google.com/detail/mergestory/kgchkgdmnjfbkabmmcnmhjkndehhcehl)** · [Watch the short film](https://www.youtube.com/watch?v=80lZhMxjrs0) · [Source](https://github.com/PiniShv/mergestory-chrome)
 
 ## In short
 
@@ -95,7 +95,7 @@ there, next to the code. No new tab.
   read from the repository, never generated. Claims nobody can check, like "all tests pass", are removed unless
   real test results were supplied.
 - **No MergeStory fee.** By default, MergeStory itself calls no paid service.[^cost] The real cost is your coding
-  agent's usage: about 20 cents per video if you pay per token. [See what it costs and why.](#what-it-costs)
+  agent's usage: about 15 to 45 cents per video if you pay per token. [See what it costs and why.](#what-it-costs)
 - **Private by default.** No telemetry. Nothing from your code leaves your machine unless you set it up.
   [See what is protected.](#privacy-and-security)
 - **Works with your agent.** An Agent Skill for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Goose, Amp,

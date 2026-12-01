@@ -18,6 +18,7 @@ import type {
   EvidenceKind,
 } from '../core/types.ts';
 import { hunkPath, hunkRange } from './hunks.ts';
+import { buildMap, mapOffered } from './map.ts';
 import {
   cell,
   code,
@@ -473,6 +474,46 @@ function relationshipsSection(c: Ctx, l: Limits): string[] {
   return out;
 }
 
+function neighboursSection(c: Ctx, l: Limits): string[] {
+  const list = c.analysis.neighbours;
+  if (list.length === 0) return [];
+  const name = new Map(c.analysis.components.map((m) => [m.id, m.name]));
+  const out = [
+    '## Neighbours',
+    '',
+    'Unchanged code that the changed code imports, one step away. Each one is a folder at head; the file after each component holds the import.',
+    '',
+  ];
+  for (const n of list.slice(0, l.relationships)) {
+    const users = n.usedBy
+      .map((u) => `${u.componentId} ${c.mask.text(name.get(u.componentId) ?? '')} (${u.fileId})`)
+      .join(', ');
+    out.push(`- ${n.id} ${c.mask.text(n.name)} (${c.mask.text(n.path)}, ${n.kind}): imported by ${users}`);
+  }
+  if (list.length > l.relationships) out.push(`- ... ${list.length - l.relationships} more neighbours`);
+  return out;
+}
+
+const MAP_STATUS = { added: 'new', modified: 'changed', removed: 'removed', unchanged: 'unchanged' } as const;
+
+/** The map that a map visual draws, only when the length rules give this change one (see mapOffered). */
+function mapSection(c: Ctx): string[] {
+  const map = buildMap(c.analysis);
+  if (!mapOffered(c.analysis, map)) return [];
+  const boxes = map.boxes.map(
+    (box) => `${box.id} ${c.mask.text(box.name)} (${c.mask.text(box.path)}, ${MAP_STATUS[box.status]})`,
+  );
+  const arrows = map.arrows.map((arrow) => `${arrow.from} -> ${arrow.to} (${arrow.evidence})`);
+  return [
+    '## Map',
+    '',
+    'The boxes and arrows that a map visual draws: the changed parts and the unchanged code that they import. An arrow means that the first box imports the second; the file after it holds the import.',
+    '',
+    `Boxes: ${boxes.join(' · ')}`,
+    `Arrows: ${arrows.join(' · ')}`,
+  ];
+}
+
 function risksSection(c: Ctx, l: Limits): string[] {
   const list = c.analysis.risks;
   if (list.length === 0) return [];
@@ -630,6 +671,7 @@ const KIND_LABELS: [EvidenceKind[], string][] = [
   [['hunk'], 'Hunks'],
   [['symbol'], 'Symbols'],
   [['component'], 'Components'],
+  [['neighbour'], 'Neighbours'],
   [['risk'], 'Risks'],
   [['dependency'], 'Dependencies'],
   [['screenshot', 'recording', 'log', 'repo'], 'Other'],
@@ -701,6 +743,8 @@ export function buildEvidencePack(
       filesSection(c, l),
       symbolsSection(c, l),
       relationshipsSection(c, l),
+      neighboursSection(c, l),
+      mapSection(c),
       risksSection(c, l),
       dependenciesSection(c),
     ]),

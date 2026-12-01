@@ -97,6 +97,11 @@ export function joinProblems(changeSet: ChangeSet, analysis: Analysis): string[]
     path('component', m.path);
   }
   for (const r of analysis.relationships) [r.from, r.to, r.evidence].forEach((x) => id('relationship', x));
+  for (const n of analysis.neighbours) {
+    id('neighbour', n.id);
+    for (const u of n.usedBy) [u.componentId, u.fileId].forEach((x) => id('neighbour', x));
+    path('neighbour', n.path);
+  }
   for (const s of analysis.symbols) {
     id('symbol', s.id);
     id('symbol', s.fileId);

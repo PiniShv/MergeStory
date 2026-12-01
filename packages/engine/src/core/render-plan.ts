@@ -206,6 +206,11 @@ export interface ArchitectureResolved {
     /** Polyline through the layout box, from source to target. */
     points: { x: number; y: number }[];
   }[];
+  /**
+   * Only on a map, drawn by the engine from the analysis: the changed boxes in the order they are marked.
+   * Every box looks the same until its mark; a legend says what the colours and arrows mean.
+   */
+  marks?: { id: string; beat: number }[];
 }
 
 export interface FlowResolved {

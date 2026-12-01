@@ -134,6 +134,14 @@ export interface RepoContext {
   readmeExcerpt: string | null;
   /** Short excerpts of manifest files (package.json, go.mod, pyproject.toml, ...). */
   manifests: { path: string; excerpt: string }[];
+  /**
+   * Every file path at head that the source listed, without sensitive and excluded paths, in plain string
+   * order. It is used to resolve imports. The list itself is never shown, but the folders of the
+   * neighbours found through it are shown in `evidence.md` and sent with the evidence pack. Partial when
+   * the source cut its listing short (`treeTruncated` is then true too). Empty after several sources are
+   * joined: each one resolved its imports before the join.
+   */
+  paths: string[];
 }
 
 /** One of the sources of a change that spans several repositories, as it was loaded (before the join). */
@@ -386,6 +394,21 @@ export interface Relationship {
   evidence: string;
 }
 
+/**
+ * Unchanged code that changed files import, one step away from the change: a folder at head, grouped the
+ * way a component is. It exists at head, and the import statements of the changed files show the link.
+ */
+export interface Neighbour {
+  /** Evidence id, e.g. "N1". */
+  id: string;
+  name: string;
+  /** Directory that groups the imported files. */
+  path: string;
+  kind: ComponentKind;
+  /** Each changed component that imports it, in id order, with the first of its files that shows the import. */
+  usedBy: { componentId: string; fileId: string }[];
+}
+
 export interface KeyHunk {
   /** Hunk evidence id, e.g. "F2.H1". */
   id: string;
@@ -452,6 +475,7 @@ export type EvidenceKind =
   | 'hunk'
   | 'symbol'
   | 'component'
+  | 'neighbour'
   | 'risk'
   | 'dependency'
   | 'screenshot'
@@ -485,6 +509,8 @@ export interface Analysis {
   files: FileInsight[];
   components: Component[];
   relationships: Relationship[];
+  /** Unchanged code that the changed code imports, most imported first. */
+  neighbours: Neighbour[];
   symbols: SymbolChange[];
   keyHunks: KeyHunk[];
   risks: RiskSignal[];

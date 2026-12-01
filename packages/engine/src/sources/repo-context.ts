@@ -1,7 +1,9 @@
 /**
- * Repository context: a short, capped picture of the repository at head (top of the tree,
- * README, manifests). The same code serves the local and the GitHub source.
+ * Repository context: a short, capped picture of the repository at head (top of the tree, README,
+ * manifests) for the reader, and the full list of its files for resolving imports. The same code serves
+ * the local and the GitHub source.
  */
+import { compareOrdinal } from '../core/text.ts';
 import type { RepoContext } from '../core/types.ts';
 import { MANIFEST_MAX_CHARS, README_MAX_CHARS, README_MAX_LINES, REPO_TREE_MAX_ENTRIES } from './limits.ts';
 import { excerptLines, type PrivacyOptions, sanitizeText } from './text.ts';
@@ -55,10 +57,6 @@ function isKeyFile(segments: string[]): boolean {
   if (/^readme(\..+)?$/.test(name)) return true;
   if (KEY_FILE_NAMES.has(name)) return true;
   return segments[0] === '.github' && segments[1] === 'workflows';
-}
-
-function compareOrdinal(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
@@ -167,5 +165,7 @@ export async function buildRepoContext(input: RepoContextInput): Promise<RepoCon
     if (excerpt) manifests.push({ path, excerpt });
   });
 
-  return { tree, treeTruncated: truncated || input.pathsTruncated, readmeExcerpt, manifests };
+  // A listing that was cut short names directories ("src/"); only files can be the target of an import.
+  const paths = visible.filter((path) => !path.endsWith('/')).sort(compareOrdinal);
+  return { tree, treeTruncated: truncated || input.pathsTruncated, readmeExcerpt, manifests, paths };
 }

@@ -23,7 +23,7 @@ export type ImportLang = ImportRef['lang'];
 
 /** What a resolver may ask about the repository. */
 export interface ImportIndex {
-  /** Every path known to exist at head: changed files plus the repository tree excerpt. */
+  /** Every file path at head that the source listed, plus the changed files. */
   readonly known: ReadonlySet<string>;
   /** The known paths, by file name. */
   readonly byBase: ReadonlyMap<string, readonly string[]>;

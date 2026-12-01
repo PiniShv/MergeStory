@@ -3,7 +3,7 @@
 import { basename, dirname, joinPosix, normalizePosix } from '../../core/posix.ts';
 import { blockEnd, nestingDepths, type ScanProfile } from '../scan.ts';
 import type { RawSymbol } from '../symbol-types.ts';
-import { C_COMMENTS, matchAll, symbolEmitter } from './shared.ts';
+import { C_COMMENTS, inOneComponent, matchAll, symbolEmitter } from './shared.ts';
 import type { ImportOf, ImportSupport, LanguageSupport } from './types.ts';
 
 const PROFILE: ScanProfile = { lineComments: ['//', '#'], blockComments: true };
@@ -66,13 +66,19 @@ const IMPORTS: ImportSupport<ImportOf<'php'>> = {
       return p ? [p] : [];
     }
     const parts = spec.split('\\').filter(Boolean);
+    // The file at the whole namespace path wins, in any case: Laravel keeps App\Models\User in app/Models/User.php.
+    const whole = `${parts.join('/')}.php`;
+    const exact = (index.byBase.get(basename(whole)) ?? []).filter(
+      (p) => p.toLowerCase() === whole.toLowerCase(),
+    );
+    if (exact.length > 0) return inOneComponent(exact);
     for (let start = 0; start < parts.length; start++) {
       const rel = `${parts.slice(start).join('/')}.php`;
       if (parts.length - start < 2 && parts.length > 1) break;
-      const hit = (index.byBase.get(basename(rel)) ?? []).find(
+      const hits = (index.byBase.get(basename(rel)) ?? []).filter(
         (p) => p === rel || p.toLowerCase().endsWith(`/${rel.toLowerCase()}`),
       );
-      if (hit) return [hit];
+      if (hits.length > 0) return inOneComponent(hits);
     }
     return [];
   },

@@ -55,7 +55,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.47 var(
 img{display:block;max-width:100%;height:auto}
 figure{margin:0}
 p{margin:0}
-h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}
+h1,h2,h3,h4{margin:0;font-weight:600;text-wrap:balance}
 ul,ol{margin:0;padding:0;list-style:none}
 a{color:var(--link);text-decoration:none;text-underline-offset:.2em}
 a:hover{text-decoration:underline}
@@ -75,15 +75,16 @@ main:focus{outline:none}
 
 /* ---------- Type ---------- */
 h2{font-size:clamp(2.25rem,1.1rem + 4.4vw,4.5rem);line-height:1.05;letter-spacing:-.022em}
-h3{font-size:clamp(1.375rem,1.15rem + .9vw,1.875rem);line-height:1.14;letter-spacing:-.015em}
+h3,h4{font-size:clamp(1.375rem,1.15rem + .9vw,1.875rem);line-height:1.14;letter-spacing:-.015em}
 .eyebrow{margin-bottom:14px;font-size:1.1875rem;font-weight:600;color:var(--mut)}
 .lead{margin:20px auto 0;max-width:34em;font-size:clamp(1.1875rem,1.05rem + .7vw,1.625rem);line-height:1.3;letter-spacing:-.01em;font-weight:500;color:var(--mut);text-wrap:pretty}
 .lead b{color:var(--ink);font-weight:inherit}
-.sec{position:relative;padding-block:clamp(88px,12vw,168px);background:var(--bg);color:var(--ink)}
-.head{max-width:940px;margin:0 auto clamp(44px,6vw,84px);text-align:center}
+.sec{position:relative;padding-block:clamp(72px,9vw,128px);background:var(--bg);color:var(--ink)}
+.head{max-width:940px;margin:0 auto clamp(36px,4.6vw,64px);text-align:center}
 .more{margin:clamp(28px,4vw,44px) auto 0;max-width:44em;text-align:center;color:var(--mut)}
 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-.fn-ref{margin-left:.1em;font-size:.65em;font-weight:600;line-height:0;vertical-align:super}
+/* A note number is small, so padding makes it easier to tap, and a negative margin keeps the text where it was. */
+.fn-ref{display:inline-block;margin:-10px -6px -10px calc(.1em - 6px);padding:10px 6px;font-size:.65em;font-weight:600;line-height:0;vertical-align:super}
 
 /* ---------- Buttons and links. One button; .copy and .inst are smaller sizes of it. ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--h,48px);padding:0 var(--px,26px);border:0;border-radius:999px;background:var(--btn);color:#fff;font:500 var(--fs,1.0625rem)/1 var(--sans);white-space:nowrap;cursor:pointer;transition:background-color .2s,transform .12s}
@@ -94,6 +95,7 @@ h3{font-size:clamp(1.375rem,1.15rem + .9vw,1.875rem);line-height:1.14;letter-spa
 .go:hover .i{transform:scale(1.08)}
 .chev::after{content:"\203A";content:"\203A" / "";display:inline-block;margin-left:.3em;transition:transform .2s}
 .chev:hover::after{transform:translateX(3px)}
+a.chev:not(.go){display:inline-block;padding-block:2px}
 .cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 28px;margin-top:clamp(22px,3.4vh,32px)}
 .after{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 32px;margin-top:var(--far)}
 
@@ -121,19 +123,30 @@ h3{font-size:clamp(1.375rem,1.15rem + .9vw,1.875rem);line-height:1.14;letter-spa
 @media (max-width:359px){.brand{font-size:1.125rem}.inst{--px:12px;margin-left:2px}}
 
 /* ---------- Hero ---------- */
-.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:clamp(44px,6.4vh,80px) 0 clamp(24px,4.4vh,52px);text-align:center;background:var(--bg)}
+.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:clamp(32px,4.6vh,72px) 0 clamp(24px,4.4vh,52px);text-align:center;background:var(--bg)}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(56% 46% at 50% 104%,rgba(41,151,255,.3),transparent 72%)}
 h1{font-size:clamp(2.25rem,9.2vw,4.5rem);line-height:1.04;letter-spacing:-.025em}
 h1 span{display:block}
-.hero h1,.hero .lead,.hero .cta{animation:rise .9s var(--ease) both}
+.hero .eyebrow,.hero h1,.hero .lead,.hero .cta,.hero .note{animation:rise .9s var(--ease) both}
+.hero .eyebrow{margin-bottom:10px;color:var(--link);text-wrap:balance}
 .hero .lead{max-width:33em;margin-top:clamp(14px,2.2vh,22px);animation-delay:.07s}
 .hero .cta{animation-delay:.16s}
-.stage{position:relative;flex:1 1 auto;width:min(100% - 2*var(--gut),1320px);min-height:0;margin-top:clamp(26px,4vh,48px)}
-.stage img{animation:arrive 1.3s var(--ease) .25s both}
+.hero .note{margin-top:12px;color:var(--mut);font-size:.9375rem;animation-delay:.2s}
+.stage{position:relative;flex:1 1 auto;width:min(100% - 2*var(--gut),1320px);min-height:0;margin-top:clamp(20px,3vh,40px)}
+.stage img,.stage .disc{animation:arrive 1.3s var(--ease) .25s both}
+/* The frame is a link to the film, with a play button on it like the cards that play a video. */
+.stage a{display:block}
+.stage a:focus-visible{outline:none}
+.stage a:focus-visible img{outline:3px solid var(--focus);outline-offset:4px}
+.stage a:hover .disc{background:#fff}
 @media (min-width:700px) and (min-height:560px){
   .hero{height:max(100vh - var(--nav),600px);height:max(100svh - var(--nav),600px)}
+  .stage a{position:absolute;inset:0;pointer-events:none}
+  .stage img,.stage .disc{pointer-events:auto}
   .stage img{position:absolute;inset:0;margin:auto;width:auto;max-height:100%}
 }
+/* On a short screen the frame needs the room more than the npm line does; the install section has the command. */
+@media (min-width:700px) and (max-height:799px){.hero .note{display:none}}
 @media (min-width:1000px){h1{font-size:min(6vw,5.5rem)}h1 span{display:inline}}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes arrive{from{opacity:0;transform:translateY(40px) scale(.955)}}
@@ -157,15 +170,15 @@ h1 span{display:block}
 .ch-t h3{font-size:clamp(1.75rem,1.3rem + 1.7vw,2.75rem);line-height:1.08;letter-spacing:-.02em}
 .ch-t p:last-child{margin-top:14px;max-width:26em;color:var(--mut);font-size:1.1875rem;line-height:1.4}
 .ch-f{margin-top:24px}
-/* On a wide screen: two columns. With the script, each text takes one screen in the left column. All frames share
-   the right column, in a stage as tall as the screen that stays in view, and the script shows the frame of the
-   text on screen. The script also says how many rows the stage spans (--rows). */
+/* On a wide screen: two columns. With the script, each text takes most of a screen in the left column. All frames
+   share the right column, in a stage as tall as the screen that stays in view, and the script shows the frame of
+   the text on screen. The script also says how many rows the stage spans (--rows). */
 @media screen and (min-width:1000px){
-  .chs{--cols:minmax(0,1fr) minmax(0,2fr);--gap:clamp(32px,5vw,64px);--screen:calc(100vh - var(--nav))}
+  .chs{--cols:minmax(0,1fr) minmax(0,2.3fr);--gap:clamp(32px,5vw,64px);--screen:calc(100vh - var(--nav))}
   .js .chs,html:not(.js) .ch{display:grid;grid-template-columns:var(--cols);column-gap:var(--gap);align-items:center}
   html:not(.js) .ch-f{margin-top:0}
   .js .ch{display:contents}
-  .js .ch-t{grid-column:1;display:flex;flex-direction:column;justify-content:center;min-height:var(--screen)}
+  .js .ch-t{grid-column:1;display:flex;flex-direction:column;justify-content:center;min-height:calc(var(--screen) * .66)}
   .js .ch-t h3,.js .ch-k{transition:color .45s}
   .js .ch:not(.on) .ch-t h3,.js .ch:not(.on) .ch-k{color:var(--mut)}
   .js .ch-f{grid-column:2;grid-row:1 / span var(--rows);align-self:start;display:flex;align-items:center;position:sticky;top:var(--nav);height:var(--screen);margin:0;opacity:0;transition:opacity .55s}
@@ -184,7 +197,6 @@ h1 span{display:block}
 .rule>li{padding-top:22px;border-top:1px solid var(--line)}
 .rule h3{font-size:1.5rem}
 .rule p{margin-top:10px;color:var(--mut)}
-.rule.big h3{font-size:clamp(2rem,1.4rem + 2vw,3rem);letter-spacing:-.025em}
 .rule.num{counter-reset:s}
 .rule.num>li{counter-increment:s}
 .rule.num>li::before{content:counter(s);content:counter(s) / "";display:block;margin-bottom:8px;font-size:.9375rem;font-weight:600;color:var(--link)}
@@ -205,8 +217,8 @@ h1 span{display:block}
 .reel .ph::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.3)}
 .reel img{width:100%;transition:transform .5s var(--ease)}
 .reel a:hover img{transform:scale(1.025)}
-.reel .disc{position:absolute;left:50%;top:50%;z-index:1;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(245,245,247,.94);color:#1d1d1f;box-shadow:0 12px 36px -8px rgba(0,0,0,.7)}
-.reel .disc .i{width:24px;height:24px;margin-left:3px}
+.reel .disc,.stage .disc{position:absolute;left:50%;top:50%;z-index:1;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(245,245,247,.94);color:#1d1d1f;box-shadow:0 12px 36px -8px rgba(0,0,0,.7)}
+.reel .disc .i,.stage .disc .i{width:24px;height:24px;margin-left:3px}
 .reel .len{position:absolute;right:12px;bottom:12px;z-index:1;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.72);color:#f5f5f7;font-size:.8125rem;font-weight:600}
 .reel h3{padding:var(--pad) var(--pad) 0;font-size:1.5rem}
 .reel p{padding:8px var(--pad) var(--pad);color:var(--mut);font-size:1rem}
@@ -218,7 +230,7 @@ h1 span{display:block}
 .privacy{--s:2;--l:3}
 .info>li{padding:var(--pad)}
 .info .i{width:1.75em;height:1.75em;margin-bottom:16px;color:var(--link)}
-.info h3{font-size:1.5rem}
+.info h3,.info h4{font-size:1.5rem}
 .info p{margin-top:10px;color:var(--mut);font-size:1rem}
 
 /* ---------- Grounded ---------- */
@@ -345,9 +357,10 @@ h1 span{display:block}
 /* Five cards: three and two in a row on a middle-sized screen, all five on a wide one. */
 .cost{--s:6;--l:5;--pad:24px}
 @media (min-width:700px) and (max-width:999px){.cost>li{grid-column:span 2}.cost>li:nth-child(n+4){grid-column:span 3}}
-.cost>li{display:flex;flex-direction:column;gap:6px;padding:var(--pad)}
+.cost>li{display:flex;flex-direction:column;gap:6px;padding:var(--pad);container-type:inline-size}
 .cost .k{font-size:.9375rem;font-weight:600;color:var(--mut)}
-.cost .v{font-size:2.25rem;font-weight:600;letter-spacing:-.035em;line-height:1.05}
+/* A price stays on one line: it gets smaller when its card is narrow. */
+.cost .v{font-size:2.25rem;font-size:min(2.25rem,17cqi);font-weight:600;letter-spacing:-.035em;line-height:1.05;white-space:nowrap}
 .cost .d{margin-top:6px;color:var(--mut);font-size:.9375rem;line-height:1.4}
 .pair{--m:2;--pad:24px;margin-top:var(--gap)}
 .pair>li{display:flex;gap:16px;align-items:flex-start;padding:var(--pad)}
@@ -356,9 +369,12 @@ h1 span{display:block}
 .pair p{margin-top:6px;color:var(--mut);font-size:1rem}
 .film-note{margin:14px auto 0;max-width:40em;text-align:center;color:var(--mut);font-size:.875rem}
 
-/* ---------- Know before you install ---------- */
-.sub-h{margin:clamp(72px,9vw,120px) 0 clamp(24px,3vw,36px);text-align:center;font-size:clamp(1.75rem,1.2rem + 2vw,2.75rem);letter-spacing:-.02em}
-.nots{--s:2;--l:4}
+/* ---------- Sub-headings, and the first-video catch inside the install section ---------- */
+.sub-h{margin:clamp(56px,7vw,96px) 0 clamp(20px,2.6vw,32px);text-align:center}
+/* The first-video catch sits inside the install section: its heading is one level down, at the same size. */
+.sub-h,.catch h3{font-size:clamp(1.75rem,1.2rem + 2vw,2.75rem);letter-spacing:-.02em}
+.sub-h+.more{margin:0 auto clamp(24px,3vw,36px)}
+.nots{--m:3}
 .nots>li{padding:22px 24px}
 .nots>li::before{content:"\2715";content:"\2715" / "";color:var(--bad)}
 
@@ -385,6 +401,7 @@ h1 span{display:block}
 .notes ul{margin-top:6px;padding-left:1.25em;list-style:disc}
 .notes li+li{margin-top:8px}
 .notes li:target{color:var(--ink)}
+.notes a[href="#cost"]{display:inline-block;padding:4px 8px}
 .foot{padding:clamp(36px,5vw,56px) 0 36px;background:var(--bg);color:var(--mut);font-size:.875rem;border-top:1px solid var(--line)}
 .foot-top{display:grid;gap:24px 48px;grid-template-columns:minmax(0,1fr)}
 .foot .brand{font-size:1.25rem}
@@ -445,8 +462,8 @@ h1 span{display:block}
 <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="24" height="24"><span>MergeStory</span></a>
 <nav class="links" aria-label="Main">
 <ul>
-<li><a href="#video">The video</a></li>
 <li><a href="#how-it-works">How it works</a></li>
+<li><a href="#video">The video</a></li>
 <li><a href="#chrome">Chrome extension</a></li>
 <li><a href="#cost">Cost</a></li>
 <li><a href="#privacy">Privacy</a></li>
@@ -457,8 +474,8 @@ h1 span{display:block}
 <details>
 <summary>Menu</summary>
 <ul>
-<li><a href="#video">The video</a></li>
 <li><a href="#how-it-works">How it works</a></li>
+<li><a href="#video">The video</a></li>
 <li><a href="#chrome">Chrome extension</a></li>
 <li><a href="#cost">Cost</a></li>
 <li><a href="#privacy">Privacy</a></li>
@@ -475,15 +492,17 @@ h1 span{display:block}
 <!-- Hero -->
 <section class="hero" aria-labelledby="h-hero">
 <div class="wrap">
+<p class="eyebrow">Pull request videos, made on your machine</p>
 <h1 id="h-hero">Your pull request. <span class="grad">Explained.</span></h1>
-<p class="lead">MergeStory turns a pull request into a short narrated video: <b>what changed</b>, <b>why</b>, and <b>what to review</b>. Open source, and made on your machine.</p>
+<p class="lead">MergeStory turns a pull request into a short narrated video: <b>what changed</b>, <b>why</b>, and <b>what to review</b>. Every line cites the code.</p>
 <div class="cta">
 <a class="btn" href="#install">Install MergeStory</a>
 <a class="go" href="https://www.youtube.com/watch?v=i4SWSSwX3kM" target="_blank" rel="noopener" data-title="MergeStory: your pull request, explained (film)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch the film</a>
 </div>
+<p class="note">Open source · <code>npm install -g mergestory</code></p>
 </div>
 <div class="stage">
-<img src="assets/frame-mission.webp" width="1600" height="900" alt="The opening frame of a MergeStory video. The title reads: Retry temporary failures with exponential backoff. Under it: plus 148, minus 12, across 7 files. A caption says: The weather client now retries temporary failures on its own." fetchpriority="high">
+<a href="https://www.youtube.com/watch?v=i4SWSSwX3kM" target="_blank" rel="noopener" data-title="MergeStory: your pull request, explained (film)"><span class="sr">Play the film, 54 seconds. </span><img src="assets/frame-mission.webp" width="1600" height="900" alt="The opening frame of a MergeStory video. The title reads: Retry temporary failures with exponential backoff. Under it: plus 148, minus 12, across 7 files. A caption says: Now the weather client retries temporary failures on its own." fetchpriority="high"><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span></a>
 </div>
 </section>
 
@@ -495,12 +514,66 @@ h1 span{display:block}
 </div>
 </section>
 
+<!-- Real videos -->
+<section class="sec" id="demo" aria-labelledby="h-demo">
+<div class="wrap">
+<div class="head">
+<h2 id="h-demo">Three real videos.</h2>
+<p class="lead">Each one was made by MergeStory, from the change itself.</p>
+</div>
+<ul class="cards reel">
+<li><a href="https://www.youtube.com/watch?v=wYy6Br_SMSw" target="_blank" rel="noopener" data-title="MergeStory explains a real 94-file pull request"><span class="ph"><img src="assets/poster-pull-request.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">2:01</span></span><h3>A real pull request, 94 files.</h3><p>The change that added screen recordings to MergeStory itself.<span class="sr"> Play the video, 2 minutes 1 second.</span></p></a></li>
+<li><a href="https://www.youtube.com/watch?v=bmOhfZGcN00" target="_blank" rel="noopener" data-title="MergeStory demo: a bug fix you can see"><span class="ph"><img src="assets/poster-bug-fix.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">1:17</span></span><h3>A bug fix you can see.</h3><p>A demo project: the bug on a real recording, then the fix and the real output of a check.<span class="sr"> Play the video, 1 minute 17 seconds.</span></p></a></li>
+<li><a href="https://www.youtube.com/watch?v=RjTVZZuFZgQ" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><span class="ph"><img src="assets/poster-feature.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">1:53</span></span><h3>A new feature.</h3><p>A demo project: a weather client learns to retry, explained line by line.<span class="sr"> Play the video, 1 minute 53 seconds.</span></p></a></li>
+</ul>
+</div>
+</section>
+
+<!-- Grounded, and how it works -->
+<section class="sec lt" id="how-it-works" aria-labelledby="h-how">
+<div class="wrap split">
+<div>
+<p class="eyebrow">How it works</p>
+<h2 id="h-how">Every line cites the code.</h2>
+<p class="lead">Each narration line must point at evidence from the change. A claim nobody can check is removed before a single frame is drawn.</p>
+<ul class="tell">
+<li><span><strong>Real code.</strong> The code on screen is read from your repository.</span></li>
+<li><span><strong>Clear labels.</strong> Simulated pictures are always labelled. So are real captures.</span></li>
+<li><span><strong>Local checks.</strong> Every check runs on your machine.</span></li>
+</ul>
+</div>
+<ul class="claims card" aria-label="Two narration lines of the demo video with their evidence, and one kind of line that the checks remove">
+<li><span class="m" aria-hidden="true">✓</span><q>retryDecision retries a WeatherError only for 429 and 5xx. A 404 fails at once.</q><code>src/client.ts:31-37</code></li>
+<li><span class="m" aria-hidden="true">✓</span><q>The defaults: three retries, a 250 millisecond base delay and a four second cap.</q><code>src/retry.ts:8</code></li>
+<li class="no"><span class="m" aria-hidden="true">✕</span><q>All tests pass.</q><span>A line like this is removed when no test results were supplied.</span></li>
+</ul>
+</div>
+<div class="wrap">
+<ol class="pipe" aria-label="The steps of a run">
+<li><span>Pull request</span></li>
+<li><span>Analyzer</span></li>
+<li><span>Storyboard</span></li>
+<li><span>Grounding checks</span></li>
+<li><span>Narration</span></li>
+<li><span>Renderer</span></li>
+<li class="end"><span>Video</span></li>
+</ol>
+<p class="more">MergeStory reads the change into an evidence pack. Your coding agent writes the story from it, or MergeStory builds one offline. The engine checks it, then makes the video on your machine.</p>
+<h3 class="sub-h">What MergeStory is not.</h3>
+<ul class="cards nots">
+<li><span><strong>Not a reviewer.</strong> It points to what to review. You decide.</span></li>
+<li><span><strong>Not proof.</strong> The checks tie each line to the change. A sentence can still be wrong.</span></li>
+<li><span><strong>Not a cheerleader.</strong> Claims it cannot check are removed.</span></li>
+</ul>
+</div>
+</section>
+
 <!-- The video -->
 <section class="sec" id="video" aria-labelledby="h-video">
 <div class="wrap">
 <div class="head">
 <h2 id="h-video">Everything a reviewer needs, in one video.</h2>
-<p class="lead">Animated diagrams, the real code and captions, in 1 to 3 minutes. These frames are from a real video.</p>
+<p class="lead">Animated diagrams, the real code and captions. About a minute for a small change, up to two and a half for a big one. These frames are from a real video.</p>
 </div>
 <ol class="chs">
 <li class="ch on">
@@ -508,11 +581,7 @@ h1 span{display:block}
 <figure class="ch-f"><img src="assets/frame-problem.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with two cards. The problem: forecast requests fail when the API is busy, and callers retry by hand. The goal: retry temporary failures automatically, and fail fast on everything else."></figure>
 </li>
 <li class="ch">
-<div class="ch-t"><p class="ch-k">The big picture</p><h3>See which parts changed.</h3><p>An animated diagram shows the components and how they connect. Changed and new parts stand out.</p></div>
-<figure class="ch-f"><img src="assets/frame-diagram.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new, with labelled arrows between them."></figure>
-</li>
-<li class="ch">
-<div class="ch-t"><p class="ch-k">Under the hood</p><h3>The real code, line by line.</h3><p>The key lines light up as the narrator explains them. The code is read from your repository, never generated.</p></div>
+<div class="ch-t"><p class="ch-k">The key change</p><h3>The real code, line by line.</h3><p>The key lines light up as the narrator explains them. The code is read from your repository, never generated.</p></div>
 <figure class="ch-f"><img src="assets/frame-code.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with the code of a retry loop. Two lines are highlighted, with a short note next to them."></figure>
 </li>
 <li class="ch">
@@ -520,12 +589,16 @@ h1 span{display:block}
 <figure class="ch-f"><img src="assets/frame-flow.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK on the third attempt."></figure>
 </li>
 <li class="ch">
-<div class="ch-t"><p class="ch-k">What to review</p><h3>Know where to look.</h3><p>Risky or subtle spots, each with a file and a line.</p></div>
-<figure class="ch-f"><img src="assets/frame-review.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a review checklist of five items. Two are medium priority and three are low. Each one names a file and line numbers."></figure>
+<div class="ch-t"><p class="ch-k">The big picture</p><h3>See which parts changed.</h3><p>When two or more parts changed, an animated diagram shows how they connect. Changed and new parts stand out.</p></div>
+<figure class="ch-f"><img src="assets/frame-diagram.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new, with labelled arrows between them."></figure>
+</li>
+<li class="ch">
+<div class="ch-t"><p class="ch-k">What to review</p><h3>Know where to look.</h3><p>Two or three places to read closely, each with a file and a line.</p></div>
+<figure class="ch-f"><img src="assets/frame-review.webp" width="1280" height="720" loading="lazy" decoding="async" alt="A video frame with a review checklist of three items. Two are medium priority and one is low. Each one names a file and line numbers."></figure>
 </li>
 </ol>
 <p class="after">
-<a class="go" href="https://www.youtube.com/watch?v=5WFVH8T0GG4" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch this video</a>
+<a class="go" href="https://www.youtube.com/watch?v=RjTVZZuFZgQ" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch this video</a>
 <a class="go chev" href="demo/">Open its watch page</a>
 </p>
 </div>
@@ -544,200 +617,6 @@ h1 span{display:block}
 <li><h3>The real output of your check.</h3><img src="assets/frame-log.webp" width="1120" height="630" loading="lazy" decoding="async" alt="A video frame with seven lines of a log file. One line is highlighted: added as numbers, 5 items. The frame is labelled as real output."></li>
 <li><h3>Before and after, side by side.</h3><img src="assets/frame-fix.webp" width="1120" height="630" loading="lazy" decoding="async" alt="A video frame with two screenshots of the basket page. Before the fix the count reads 23 items. After it, the count reads 5 items."></li>
 </ul>
-</div>
-</section>
-
-<!-- Real videos -->
-<section class="sec" id="demo" aria-labelledby="h-demo">
-<div class="wrap">
-<div class="head">
-<h2 id="h-demo">Three real videos.</h2>
-<p class="lead">Each one was made by MergeStory, from the change itself.</p>
-</div>
-<ul class="cards reel">
-<li><a href="https://www.youtube.com/watch?v=x63P-LXSH68" target="_blank" rel="noopener" data-title="MergeStory explains a real 94-file pull request"><span class="ph"><img src="assets/poster-pull-request.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">2:25</span></span><h3>A real pull request, 94 files.</h3><p>The change that added screen recordings to MergeStory itself.<span class="sr"> Play the video, 2 minutes 25 seconds.</span></p></a></li>
-<li><a href="https://www.youtube.com/watch?v=oaLRpW8WOS0" target="_blank" rel="noopener" data-title="MergeStory demo: a bug fix you can see"><span class="ph"><img src="assets/poster-bug-fix.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">1:29</span></span><h3>A bug fix you can see.</h3><p>The bug on a real recording, then the fix and the real output of a check.<span class="sr"> Play the video, 1 minute 29 seconds.</span></p></a></li>
-<li><a href="https://www.youtube.com/watch?v=5WFVH8T0GG4" target="_blank" rel="noopener" data-title="MergeStory demo: a weather client learns to retry with exponential backoff"><span class="ph"><img src="assets/poster-feature.webp" width="960" height="540" loading="lazy" decoding="async" alt=""><span class="disc" aria-hidden="true"><svg class="i"><use href="#i-tri"/></svg></span><span class="len" aria-hidden="true">2:14</span></span><h3>A new feature.</h3><p>A weather client learns to retry, explained line by line.<span class="sr"> Play the video, 2 minutes 14 seconds.</span></p></a></li>
-</ul>
-</div>
-</section>
-
-<!-- Grounded -->
-<section class="sec lt" id="trust" aria-labelledby="h-trust">
-<div class="wrap split">
-<div>
-<h2 id="h-trust">Every line cites the code.</h2>
-<p class="lead">Each narration line must point at evidence from the change. A claim nobody can check is removed before a single frame is drawn.</p>
-<ul class="tell">
-<li><span><strong>Real code.</strong> The code on screen is read from your repository.</span></li>
-<li><span><strong>Clear labels.</strong> Simulated pictures are always labelled. So are real captures.</span></li>
-<li><span><strong>Local checks.</strong> Every check runs on your machine.</span></li>
-</ul>
-</div>
-<ul class="claims card" aria-label="Two narration lines of the demo video with their evidence, and one kind of line that the checks remove">
-<li><span class="m" aria-hidden="true">✓</span><q>retryDecision retries a WeatherError only for 429 and 5xx. A 404 fails at once.</q><code>src/client.ts:31-37</code></li>
-<li><span class="m" aria-hidden="true">✓</span><q>The defaults: three retries, a 250 millisecond base delay and a four second cap.</q><code>src/retry.ts:8</code></li>
-<li class="no"><span class="m" aria-hidden="true">✕</span><q>All tests pass.</q><span>A line like this is removed when no test results were supplied.</span></li>
-</ul>
-</div>
-</section>
-
-<!-- How it works -->
-<section class="sec lt w" id="how-it-works" aria-labelledby="h-how">
-<div class="wrap">
-<div class="head">
-<h2 id="h-how">Reads. Tells. Checks.</h2>
-<p class="lead">Your coding agent writes the story. The engine checks it, then makes the video on your machine.</p>
-</div>
-<ol class="rule big">
-<li><h3>Reads.</h3><p>MergeStory reads the pull request or branch and builds an evidence pack. Every fact gets an id.</p></li>
-<li><h3>Tells.</h3><p>Your coding agent already knows the change, so it writes the storyboard. No agent? MergeStory builds one offline.</p></li>
-<li><h3>Checks.</h3><p>The engine checks every claim and every line reference. Then a free voice reads the script, and your browser draws each frame.</p></li>
-</ol>
-<ol class="pipe" aria-label="The steps of a run">
-<li><span>Pull request</span></li>
-<li><span>Analyzer</span></li>
-<li><span>Storyboard</span></li>
-<li><span>Grounding checks</span></li>
-<li><span>Narration</span></li>
-<li><span>Renderer</span></li>
-<li class="end"><span>Video</span></li>
-</ol>
-</div>
-</section>
-
-<!-- Sharing -->
-<section class="sec" id="sharing" aria-labelledby="h-share">
-<div class="wrap">
-<div class="head">
-<h2 id="h-share">Share it when you are ready.</h2>
-<p class="lead">A video stays on your machine until you choose to share it.</p>
-</div>
-<ul class="cards info share">
-<li><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><h3>YouTube</h3><p>Your own channel. The video is unlisted unless you choose otherwise.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><h3>Google Drive</h3><p>A MergeStory folder in your own Drive. Private by default, or open to your Google Workspace organization.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><h3>S3-compatible storage</h3><p>Cloudflare R2, Amazon S3, Backblaze B2, Google Cloud Storage or your own server. Private links expire in 7 days at most.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h3>The pull request</h3><p>Add <code class="nw">--comment</code> to post one comment with the link.</p></li>
-</ul>
-</div>
-</section>
-
-<!-- MergeStory for Chrome -->
-<section class="sec chrome" id="chrome" aria-labelledby="h-chrome">
-<div class="wrap">
-<div class="head">
-<p class="eyebrow">MergeStory for Chrome</p>
-<h2 id="h-chrome">Now playing inside your pull request.</h2>
-<p class="lead">Click the link in the comment. The video plays right there, next to the code. <b>No new tab.</b></p>
-<div class="cta">
-<a class="btn" href="https://chromewebstore.google.com/detail/mergestory/kgchkgdmnjfbkabmmcnmhjkndehhcehl" target="_blank" rel="noopener">Add to Chrome<span class="sr"> (opens the Chrome Web Store)</span></a>
-<a class="go" href="https://www.youtube.com/watch?v=80lZhMxjrs0" target="_blank" rel="noopener" data-title="MergeStory for Chrome (film)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch the 30-second film</a>
-</div>
-</div>
-<p class="sr">Picture: a pull request page. In a comment, the MergeStory link is clicked and the video plays inside the comment.</p>
-<div class="browser" aria-hidden="true">
-<div class="bw-bar"><span class="dots"><i></i><i></i><i></i></span><span class="bw-url">github.com/acme/shop/pull/128</span></div>
-<div class="pr">
-<p class="pr-title">Count the basket items as numbers <span>#128</span></p>
-<p class="pr-meta"><span class="pr-state">Open</span><span>acme-dev wants to merge 1 commit into</span><code>main</code><span>from</span><code>fix/basket-count</code></p>
-<div class="cm">
-<div class="cm-h"><i class="av"></i><span><b>acme-dev</b> commented</span></div>
-<div class="cm-b">
-<p class="cm-t">MergeStory: Count the basket items as numbers</p>
-<details class="pr-play" open>
-<summary tabindex="-1">Not sure what changed? <u>Watch the 89-second MergeStory</u></summary>
-<div class="pl"><img src="assets/frame-pr.webp" width="1120" height="630" loading="lazy" decoding="async" alt=""></div>
-</details>
-<p class="cm-f">The video explains the change; it does not replace code review.</p>
-</div>
-</div>
-</div>
-<svg class="cursor" viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.7-4.2 3 6.6 2.7-1.2-3-6.5h6.3z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
-</div>
-<ul class="rule mt">
-<li><h3>Made for GitHub.</h3><p>Each reviewer installs it once. It plays videos on YouTube and Google Drive, and any other link opens as before.</p></li>
-<li><h3>Nothing loads until you click.</h3><p>No request goes to a video host before that. YouTube plays through <span class="nw">youtube-nocookie.com</span>.</p></li>
-<li><h3>No data. No settings. No account.</h3><p>Free and open source. <a class="chev" href="https://github.com/PiniShv/mergestory-chrome">Read the code</a></p></li>
-</ul>
-</div>
-</section>
-
-<!-- Themes -->
-<section class="sec lt" id="themes" aria-labelledby="h-themes">
-<div class="wrap">
-<div class="head">
-<h2 id="h-themes">Videos in your brand colors.</h2>
-<p class="lead">Four themes are built in. Or make your own from your brand color and logo, with one command.</p>
-</div>
-<div class="looks">
-<ul>
-<li class="on" data-look="midnight" data-dot="#0f1535"><img src="assets/theme-midnight.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The title scene of a sample video in midnight: a white, violet and cyan title on dark blue."><p><code>midnight</code> The default.</p></li>
-<li data-look="paper" data-dot="#f6f3ea"><img src="assets/theme-paper.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in paper: a dark blue and violet title on a light background."><p><code>paper</code> Light.</p></li>
-<li data-look="high-contrast" data-dot="#000"><img src="assets/theme-high-contrast.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in high-contrast: a white, violet and cyan title on black, with stronger outlines."><p><code>high-contrast</code> Black, with stronger contrast.</p></li>
-<li data-look="terminal" data-dot="#0d3320"><img src="assets/theme-terminal.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in terminal: a pale green title on dark green, with amber details."><p><code>terminal</code> Green and amber.</p></li>
-</ul>
-</div>
-<div class="narrow mt">
-<div class="term">
-<div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span class="term-title">Your brand</span></div>
-<div class="panel">
-<div class="cmdrow">
-<span class="ps" aria-hidden="true">$</span>
-<code class="cmd">mergestory theme init acme --accent "#ff7a1a" --logo logo.png</code>
-<button type="button" class="btn copy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span class="lbl">Copy</span><span class="sr"> the theme command</span></button>
-</div>
-<p class="hint">Then add <code>--theme acme</code> when you make a video.</p>
-</div>
-</div>
-</div>
-<p class="more">A theme changes colors and the logo only. A contrast check refuses colors that are hard to read. <a class="chev" href="https://github.com/PiniShv/MergeStory/blob/main/docs/themes.md">See how themes work</a></p>
-</div>
-</section>
-
-<!-- Cost -->
-<section class="sec lt w" id="cost" aria-labelledby="h-cost">
-<div class="wrap">
-<div class="head">
-<h2 id="h-cost">No MergeStory fee. By design.</h2>
-<p class="big0" aria-hidden="true">$0</p>
-<p class="big0-l"><span class="sr">$0 </span>per video, from MergeStory<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p>
-<p class="lead">A default run calls no paid service of its own.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a> You need no account and no key for your first video. The real cost is your coding agent's usage: <b>about 20 cents per video</b> if you pay per token.</p>
-</div>
-<ul class="cards cost">
-<li><span class="k">Storyboard</span><span class="v">~$0.20</span><p class="d">Written by the coding agent you already use. That is extra usage in your session. If you pay per token, your agent's provider bills it: we measured roughly $0.15 to $0.45 per video with a Sonnet-class agent. On a subscription plan it counts toward your usage limits.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p></li>
-<li><span class="k">Voice</span><span class="v">$0</span><p class="d">Kokoro, an open English voice that runs on your own CPU. Installed once: about 400 MB, plus the voice model.</p></li>
-<li><span class="k">Rendering</span><span class="v">$0</span><p class="d">Your own browser draws each frame. FFmpeg encodes. In CI, it uses your CI minutes.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p></li>
-<li><span class="k">Checks</span><span class="v">$0</span><p class="d">Every claim and line reference is checked on your machine.</p></li>
-<li><span class="k">Sharing</span><span class="v">Varies</span><p class="d">Local by default, with nothing to pay. YouTube and Google Drive use your own account and storage. R2 and S3 bill you for storage and requests.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p></li>
-</ul>
-<ul class="cards pair">
-<li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>A $0.25 budget per run.</h3><p>MergeStory checks its estimate before each paid model or voice call and does not make a call that would go over. It guards MergeStory's own paid calls. Your final bill can still differ.<a class="fn-ref" href="#fn-3" aria-label="Note 3">3</a></p></div></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div><h3>Paid services are opt-in.</h3><p>A model for the storyboard or a cloud voice is one setting each, billed by its provider. Every run reports its estimated cost<a class="fn-ref" href="#fn-2" aria-label="Note 2">2</a> and lists what left your machine.</p></div></li>
-</ul>
-<p class="after">
-<a class="go" href="https://www.youtube.com/watch?v=qdXa9S12tpg" target="_blank" rel="noopener" data-title="MergeStory: what it costs and why (film)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch the cost film</a>
-<a class="go chev" href="https://github.com/PiniShv/MergeStory/blob/main/docs/cost.md">See how the cost works</a>
-</p>
-<p class="film-note">The film shows the default settings. Your coding agent's usage, storage and CI minutes can still cost money.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p>
-</div>
-</section>
-
-<!-- Privacy -->
-<section class="sec" id="privacy" aria-labelledby="h-privacy">
-<div class="wrap">
-<div class="head">
-<h2 id="h-privacy">Private by default.</h2>
-<p class="lead">Your code stays on your machine unless you decide otherwise.</p>
-</div>
-<ul class="cards info privacy">
-<li><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg><h3>No telemetry.</h3><p>MergeStory does not report what you do or what you make.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Nothing leaves unless you set it up.</h3><p>Nothing from your code goes anywhere until you turn on a model, a cloud voice or an upload. The only download is the free voice, once.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>Sensitive files stay out.</h3><p>Files like <code>.env</code>, keys and credentials are never shown and never sent.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-eyeoff"/></svg><h3>Secrets are masked.</h3><p>Secrets and e-mail addresses are masked in code, captions, narration and logs. Captures you supply are shown as they are, apart from the regions you hide.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>Links you control.</h3><p>Private S3 links stop working after 7 days at most. Google Drive and YouTube links do not expire. Public links for a private repository are blocked unless you allow them.</p></li>
-<li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><h3>Read-only.</h3><p>MergeStory never changes your repository or its git state.</p></li>
-</ul>
-<p class="more">Your coding agent already sees the change in your session. MergeStory adds no other service. Check it yourself: add <code class="nw">--dry-run</code> to any command and it shows the plan, the cost estimate and what would leave your machine, and renders nothing. Or <a href="https://github.com/PiniShv/MergeStory">read the code on GitHub</a> and the <a href="https://github.com/PiniShv/MergeStory/blob/main/SECURITY.md">security policy</a>.</p>
 </div>
 </section>
 
@@ -794,21 +673,10 @@ h1 span{display:block}
 <li><h3>Make a video.</h3><p><code>mergestory generate &lt;pull request URL&gt;</code> Or ask your agent: explain this pull request as a video.</p></li>
 </ol>
 
-<h3 class="sub-h" id="agents">Works with the agent you already use.</h3>
-<ul class="chips">
-<li>Claude Code</li><li>Codex</li><li>GitHub Copilot</li><li>Cursor</li><li>OpenCode</li><li>Goose</li><li>Amp</li><li>Gemini CLI</li><li>Windsurf</li><li>Kiro</li><li>Cline</li>
-</ul>
-<p class="more">MergeStory is an Agent Skill, so each agent reads it from its own folder. No agent? Use the command line, the HTTP API, the library or GitHub Actions. <a class="chev" href="https://github.com/PiniShv/MergeStory#use-it-from-a-coding-agent">See the folder for each agent</a></p>
-</div>
-</section>
-
-<!-- The catch -->
-<section class="sec" id="trade-off" aria-labelledby="h-trade">
-<div class="wrap">
-<div class="split">
+<div class="split catch mt" id="trade-off">
 <div>
-<p class="eyebrow">Know before you install</p>
-<h2 id="h-trade">One catch: the first video takes longer.</h2>
+<p class="eyebrow">Before your first video</p>
+<h3>One catch: the first video takes longer.</h3>
 <p class="lead">The first English video installs the free voice once. That is about 400 MB, then the voice model, so it takes a minute or two longer. Nothing from the change is sent.</p>
 <ul class="tell">
 <li><span><strong>Do it ahead of time.</strong> Run <code>mergestory setup kokoro</code>, for example in CI.</span></li>
@@ -822,18 +690,132 @@ h1 span{display:block}
 <li><b>git</b><span>to read the change</span></li>
 <li><b>FFmpeg</b><span>to encode the video</span></li>
 <li><b>A browser</b><span>Chrome or another Chromium</span></li>
-<li><b>The free voice</b><span>about 400 MB, once</span></li>
+<li><b>The free voice</b><span>about 400 MB, plus a 90 to 330 MB model, once</span></li>
 </ul>
 <figcaption class="cap"><code>mergestory doctor</code> checks all of this.</figcaption>
 </figure>
 </div>
-<h3 class="sub-h">What MergeStory is not.</h3>
-<ul class="cards nots">
-<li><span><strong>Not a reviewer.</strong> It points to what to review. You decide.</span></li>
-<li><span><strong>Not a service.</strong> There is no account. It runs on your machine.</span></li>
-<li><span><strong>Not proof.</strong> The checks tie each line to the change. A sentence can still be wrong.</span></li>
-<li><span><strong>Not a cheerleader.</strong> Claims it cannot check are removed.</span></li>
+
+<h3 class="sub-h" id="agents">Works with the agent you already use.</h3>
+<ul class="chips">
+<li>Claude Code</li><li>Codex</li><li>GitHub Copilot</li><li>Cursor</li><li>OpenCode</li><li>Goose</li><li>Amp</li><li>Gemini CLI</li><li>Windsurf</li><li>Kiro</li><li>Cline</li>
 </ul>
+<p class="more">MergeStory is an Agent Skill, so each agent reads it from its own folder. No agent? Use the command line, the HTTP API, the library or GitHub Actions. <a class="chev" href="https://github.com/PiniShv/MergeStory#use-it-from-a-coding-agent">See the folder for each agent</a></p>
+<h3 class="sub-h" id="sharing">Share it when you are ready.</h3>
+<p class="more">A video stays on your machine until you choose to share it.</p>
+<ul class="cards info share">
+<li><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><h4>YouTube</h4><p>Your own channel. The video is unlisted unless you choose otherwise. For a private repository it must be private, unless you allow more.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><h4>Google Drive</h4><p>A MergeStory folder in your own Drive. Private by default, or open to your Google Workspace organization.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><h4>S3-compatible storage</h4><p>Cloudflare R2, Amazon S3, Backblaze B2, Google Cloud Storage or your own server. Private links expire in 7 days at most.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h4>The pull request</h4><p>Add <code class="nw">--comment</code> to post one comment with the link.</p></li>
+</ul>
+</div>
+</section>
+
+<!-- MergeStory for Chrome -->
+<section class="sec chrome" id="chrome" aria-labelledby="h-chrome">
+<div class="wrap">
+<div class="head">
+<p class="eyebrow">MergeStory for Chrome</p>
+<h2 id="h-chrome">Now playing inside your pull request.</h2>
+<p class="lead">Click the link in the comment. The video plays right there, next to the code. <b>No new tab.</b></p>
+<div class="cta">
+<a class="btn" href="https://chromewebstore.google.com/detail/mergestory/kgchkgdmnjfbkabmmcnmhjkndehhcehl" target="_blank" rel="noopener">Add to Chrome<span class="sr"> (opens the Chrome Web Store)</span></a>
+<a class="go" href="https://www.youtube.com/watch?v=80lZhMxjrs0" target="_blank" rel="noopener" data-title="MergeStory for Chrome (film)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch the short film</a>
+</div>
+</div>
+<p class="sr">Picture: a pull request page. In a comment, the MergeStory link is clicked and the video plays inside the comment.</p>
+<div class="browser" aria-hidden="true">
+<div class="bw-bar"><span class="dots"><i></i><i></i><i></i></span><span class="bw-url">github.com/acme/shop/pull/128</span></div>
+<div class="pr">
+<p class="pr-title">Count the basket items as numbers <span>#128</span></p>
+<p class="pr-meta"><span class="pr-state">Open</span><span>acme-dev wants to merge 1 commit into</span><code>main</code><span>from</span><code>fix/basket-count</code></p>
+<div class="cm">
+<div class="cm-h"><i class="av"></i><span><b>acme-dev</b> commented</span></div>
+<div class="cm-b">
+<p class="cm-t">MergeStory: Count the basket items as numbers</p>
+<details class="pr-play" open>
+<summary tabindex="-1">Not sure what changed? <u>Watch the 77-second MergeStory</u></summary>
+<div class="pl"><img src="assets/frame-pr.webp" width="1120" height="630" loading="lazy" decoding="async" alt=""></div>
+</details>
+<p class="cm-f">The video explains the change; it does not replace code review.</p>
+</div>
+</div>
+</div>
+<svg class="cursor" viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.7-4.2 3 6.6 2.7-1.2-3-6.5h6.3z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+<ul class="rule mt">
+<li><h3>Made for GitHub.</h3><p>Each reviewer installs it once. It plays videos on YouTube and Google Drive, and any other link opens as before.</p></li>
+<li><h3>Nothing loads until you click.</h3><p>No request goes to a video host before that. YouTube plays through <span class="nw">youtube-nocookie.com</span>.</p></li>
+<li><h3>No data. No settings. No account.</h3><p>Free and open source. <a class="chev" href="https://github.com/PiniShv/mergestory-chrome">Read the code</a></p></li>
+</ul>
+</div>
+</section>
+
+<!-- Cost -->
+<section class="sec lt w" id="cost" aria-labelledby="h-cost">
+<div class="wrap">
+<div class="head">
+<h2 id="h-cost">No MergeStory fee. By design.</h2>
+<p class="big0" aria-hidden="true">$0</p>
+<p class="big0-l"><span class="sr">$0 </span>per video, from MergeStory<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p>
+<p class="lead">A default run calls no paid service of its own. You need no account and no key for your first video. The real cost is your coding agent's usage: <b>about 15 to 45 cents per video</b> if you pay per token.</p>
+</div>
+<ul class="cards cost">
+<li><span class="k">Storyboard</span><span class="v">$0.15–0.45</span><p class="d">Written by the coding agent you already use. That is extra usage in your session. If you pay per token, your agent's provider bills it: we measured roughly $0.15 to $0.45 per video with a Sonnet-class agent. On a subscription plan it counts toward your usage limits.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a></p></li>
+<li><span class="k">Voice</span><span class="v">$0</span><p class="d">Kokoro, an open English voice that runs on your own CPU. Installed once: about 400 MB, plus the voice model.</p></li>
+<li><span class="k">Rendering</span><span class="v">$0</span><p class="d">Your own browser draws each frame. FFmpeg encodes. In CI, it uses your CI minutes.</p></li>
+<li><span class="k">Checks</span><span class="v">$0</span><p class="d">Every claim and line reference is checked on your machine.</p></li>
+<li><span class="k">Sharing</span><span class="v">Varies</span><p class="d">Local by default, with nothing to pay. YouTube and Google Drive use your own account and storage. R2 and S3 bill you for storage and requests.</p></li>
+</ul>
+<ul class="cards pair">
+<li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>A $0.25 budget on MergeStory's own paid calls.</h3><p>MergeStory checks its estimate before each paid model or voice call and does not make a call that would go over. Your final bill can still differ.<a class="fn-ref" href="#fn-3" aria-label="Note 3">3</a></p></div></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div><h3>Paid services are opt-in.</h3><p>A model for the storyboard or a cloud voice is one setting each, billed by its provider. Every run reports its estimated cost<a class="fn-ref" href="#fn-2" aria-label="Note 2">2</a> and lists what left your machine.</p></div></li>
+</ul>
+<p class="after">
+<a class="go" href="https://www.youtube.com/watch?v=qdXa9S12tpg" target="_blank" rel="noopener" data-title="MergeStory: what it costs and why (film)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Watch the cost film</a>
+<a class="go chev" href="https://github.com/PiniShv/MergeStory/blob/main/docs/cost.md">See how the cost works</a>
+</p>
+<p class="film-note">The film shows the default settings. Your coding agent's usage, storage and CI minutes can still cost money.</p>
+</div>
+</section>
+
+<!-- Privacy -->
+<section class="sec" id="privacy" aria-labelledby="h-privacy">
+<div class="wrap">
+<div class="head">
+<h2 id="h-privacy">Private by default.</h2>
+<p class="lead">Your code stays on your machine unless you decide otherwise.</p>
+</div>
+<ul class="cards info privacy">
+<li><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg><h3>No telemetry.</h3><p>MergeStory does not report what you do or what you make.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Nothing leaves unless you set it up.</h3><p>Nothing from your code goes anywhere until you turn on a model, a cloud voice or an upload. If your coding agent writes the storyboard, its provider sees the evidence pack, as it already sees the change. The only download is the free voice, once.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>Sensitive files stay out.</h3><p>Files like <code>.env</code>, keys and credentials are never shown and never sent.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-eyeoff"/></svg><h3>Secrets are masked.</h3><p>Secrets and e-mail addresses are masked in code, captions, narration and logs. Captures you supply are shown as they are, apart from the regions you hide.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>Links you control.</h3><p>Private S3 links stop working after 7 days at most. Google Drive and YouTube links do not expire. Public links for a private repository are blocked unless you allow them.</p></li>
+<li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><h3>Your repository stays untouched.</h3><p>MergeStory never changes your repository or its git state. It writes to a pull request only if you ask: <code>--comment</code> adds one comment, and <code>--update-description</code> adds the link to its description.</p></li>
+</ul>
+<p class="more">Check it yourself: add <code class="nw">--dry-run</code> to any command and it shows the plan, the cost estimate and what would leave your machine, and renders nothing. Or <a href="https://github.com/PiniShv/MergeStory">read the code on GitHub</a> and the <a href="https://github.com/PiniShv/MergeStory/blob/main/SECURITY.md">security policy</a>.</p>
+<p class="more">For a security review: MergeStory for Chrome runs only on github.com and asks for one permission, for <span class="nw">youtube-nocookie.com</span> (<a href="https://github.com/PiniShv/mergestory-chrome/blob/main/PRIVACY.md">its privacy policy</a>). Each npm release is published from GitHub Actions with trusted publishing, so no npm token is stored.</p>
+</div>
+</section>
+
+<!-- Themes -->
+<section class="sec lt" id="themes" aria-labelledby="h-themes">
+<div class="wrap">
+<div class="head">
+<h2 id="h-themes">Videos in your brand colors.</h2>
+<p class="lead">Four themes are built in. Or make your own from your brand color and logo, with one command.</p>
+</div>
+<div class="looks">
+<ul>
+<li class="on" data-look="midnight" data-dot="#0f1535"><img src="assets/theme-midnight.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The title scene of a sample video in midnight: a white, violet and cyan title on dark blue."><p><code>midnight</code> The default.</p></li>
+<li data-look="paper" data-dot="#f6f3ea"><img src="assets/theme-paper.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in paper: a dark blue and violet title on a light background."><p><code>paper</code> Light.</p></li>
+<li data-look="high-contrast" data-dot="#000"><img src="assets/theme-high-contrast.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in high-contrast: a white, violet and cyan title on black, with stronger outlines."><p><code>high-contrast</code> Black, with stronger contrast.</p></li>
+<li data-look="terminal" data-dot="#0d3320"><img src="assets/theme-terminal.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="The same scene in terminal: a pale green title on dark green, with amber details."><p><code>terminal</code> Green and amber.</p></li>
+</ul>
+</div>
+<p class="more">Make your own with <code>mergestory theme init acme --accent "#ff7a1a" --logo logo.png</code>, then add <code class="nw">--theme acme</code> when you make a video. A theme changes colors and the logo only. A contrast check refuses colors that are hard to read. <a class="chev" href="https://github.com/PiniShv/MergeStory/blob/main/docs/themes.md">See how themes work</a></p>
 </div>
 </section>
 
@@ -848,11 +830,15 @@ h1 span{display:block}
 <details open>
 <summary>Does my code leave my machine?</summary>
 <div class="a"><p>Not by default. The analysis, the checks, the voice and the rendering all run on your machine. There is no telemetry.</p>
-<p>Something leaves only if you turn it on: a model that writes the storyboard, a cloud voice, or an upload. Run <code class="nw">--dry-run</code> to see what would leave. Your coding agent already sees the change in your session. MergeStory adds no other service.</p></div>
+<p>Something leaves only if you turn it on: a model that writes the storyboard, a cloud voice, or an upload. If your coding agent writes the storyboard, its provider sees the evidence pack, as it already sees the change. Run <code class="nw">--dry-run</code> to see what would leave.</p></div>
 </details>
 <details>
 <summary>What does it cost?</summary>
-<div class="a"><p>MergeStory charges nothing, and a default run calls no paid service.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a> You may still pay others for your coding agent's usage (about 20 cents per video in our measurements, if you pay per token), storage, CI minutes and any model or cloud voice you turn on. If you opt in to a model for the storyboard, Claude Haiku 5.5 is estimated at under $0.01 per video for a typical change.<a class="fn-ref" href="#fn-2" aria-label="Note 2">2</a> Cloud voices are priced per million characters. A budget of $0.25 per run is checked before every paid call.<a class="fn-ref" href="#fn-3" aria-label="Note 3">3</a> <a href="#cost">See the full cost</a>.</p></div>
+<div class="a"><p>MergeStory charges nothing, and a default run calls no paid service.<a class="fn-ref" href="#fn-1" aria-label="Note 1">1</a> You may still pay others for your coding agent's usage (about 15 to 45 cents per video in our measurements, if you pay per token), storage, CI minutes and any model or cloud voice you turn on. If you opt in to a model for the storyboard, Claude Haiku 5.5 is estimated at under $0.01 per video for a typical change.<a class="fn-ref" href="#fn-2" aria-label="Note 2">2</a> Cloud voices are priced per million characters. A budget of $0.25 per run is checked before every paid call.<a class="fn-ref" href="#fn-3" aria-label="Note 3">3</a> <a href="#cost">See the full cost</a>.</p></div>
+</details>
+<details>
+<summary>Is a video worth it for a small change?</summary>
+<div class="a"><p>Not always. A video helps most when a change is big, risky or hard to explain. For a small fix, the diff is often enough. Make a video when you would otherwise write a long description.</p></div>
 </details>
 <details>
 <summary>Can I use it without an agent?</summary>
@@ -907,7 +893,7 @@ h1 span{display:block}
 </ul>
 <a href="#cost" aria-label="Back to the cost section">&#8617;&#xFE0E;</a></li>
 <li id="fn-2">Prices are estimates from the providers' list prices, checked in November 2026. Providers change their prices. Your provider's bill is the final word. <a href="#cost" aria-label="Back to the cost section">&#8617;&#xFE0E;</a></li>
-<li id="fn-3">The budget is per run, not per day or month. It is a safeguard, not a guarantee of your final bill. It uses the estimates in note 2 and covers only paid model and voice calls. It does not cover storage, CI minutes or your coding agent's usage. A model server or gateway on this machine or a private network counts as $0 only when no price is known for its model, built in or in <code>pricing</code>, even when it forwards to a paid service. A model with an unknown price is counted at the highest rate. To cap your real bill, set a spending limit or alert with each provider. <a href="#cost" aria-label="Back to the cost section">&#8617;&#xFE0E;</a></li>
+<li id="fn-3">The budget is per run, not per day or month. It is a safeguard, not a guarantee of your final bill. It uses the estimates in note 2 and covers only paid model and voice calls. It does not cover storage, CI minutes or your coding agent's usage. To cap your real bill, set a spending limit or alert with each provider. <a href="https://github.com/PiniShv/MergeStory/blob/main/docs/cost.md#the-budget">How the budget counts</a>. <a href="#cost" aria-label="Back to the cost section">&#8617;&#xFE0E;</a></li>
 </ol>
 </div>
 </section>
@@ -934,7 +920,7 @@ h1 span{display:block}
 </nav>
 </div>
 <div class="legal">
-<p>MergeStory is provided "as is", without warranties, and the licence limits liability. See sections 7 and 8 of the <a href="https://github.com/PiniShv/MergeStory/blob/main/LICENSE">licence</a>. Bundled fonts Inter and JetBrains Mono are under the SIL Open Font Licence 1.1.</p>
+<p>MergeStory is provided "as is", without warranties, and the licence limits liability. See sections 7 and 8 of the <a href="https://github.com/PiniShv/MergeStory/blob/main/LICENSE">licence</a>. The videos use the bundled fonts Inter and JetBrains Mono, under the SIL Open Font Licence 1.1. This page uses your system fonts.</p>
 <p>GitHub, YouTube, Google Drive and Chrome are trademarks of their owners. MergeStory is not affiliated with them.</p>
 </div>
 </div>

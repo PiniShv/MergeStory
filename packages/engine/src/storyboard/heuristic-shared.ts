@@ -5,8 +5,8 @@
 
 import { isShowable } from '../core/path-policy.ts';
 import { basename } from '../core/posix.ts';
-import type { NodeKind, Scene } from '../core/storyboard-schema.ts';
-import { countWords, plural } from '../core/text.ts';
+import type { Scene } from '../core/storyboard-schema.ts';
+import { compareOrdinal, countWords, plural } from '../core/text.ts';
 import type { ChangedFile, Component, ComponentKind } from '../core/types.ts';
 import { type Ctx, isTrivial, type Line, safeText } from './heuristic-context.ts';
 import type { Statement } from './heuristic-facts.ts';
@@ -46,7 +46,7 @@ export function topFiles(ctx: Ctx, count: number): ChangedFile[] {
   const meaningful = ctx.changeSet.files.filter((file) => isShowable(file) && !isTrivial(ctx, file));
   const pool = meaningful.length > 0 ? meaningful : ctx.changeSet.files.filter((file) => isShowable(file));
   return [...pool]
-    .sort((a, b) => fileWeight(b) - fileWeight(a) || a.path.localeCompare(b.path))
+    .sort((a, b) => fileWeight(b) - fileWeight(a) || compareOrdinal(a.path, b.path))
     .slice(0, count);
 }
 
@@ -58,7 +58,9 @@ export function meaningfulComponents(ctx: Ctx): Component[] {
         return file !== undefined && isShowable(file) && !isTrivial(ctx, file);
       }),
     )
-    .sort((a, b) => b.additions + b.deletions - (a.additions + a.deletions) || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) => b.additions + b.deletions - (a.additions + a.deletions) || compareOrdinal(a.name, b.name),
+    );
 }
 
 const KIND_NOUN: Record<ComponentKind, string> = {
@@ -75,26 +77,12 @@ const KIND_NOUN: Record<ComponentKind, string> = {
   infra: 'infrastructure code',
 };
 
-export const NODE_KIND: Record<ComponentKind, NodeKind> = {
-  module: 'module',
-  package: 'module',
-  service: 'service',
-  ui: 'ui',
-  api: 'api',
-  cli: 'cli',
-  data: 'database',
-  tests: 'test',
-  docs: 'file',
-  config: 'config',
-  infra: 'config',
-};
-
-export function componentName(ctx: Ctx, component: Component): string {
+export function componentName(ctx: Ctx, component: Pick<Component, 'name'>): string {
   return safeText(ctx, component.name) ?? 'this part';
 }
 
 /** "the http module", "the docs", "the project files". */
-export function componentPhrase(ctx: Ctx, component: Component): string {
+export function componentPhrase(ctx: Ctx, component: Pick<Component, 'name' | 'kind'>): string {
   const name = componentName(ctx, component);
   const lower = name.toLowerCase();
   // A component named after its own kind ("api" of kind api) is "the api code", not "the api API code".

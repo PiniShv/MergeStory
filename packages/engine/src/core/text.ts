@@ -38,6 +38,16 @@ export function trimTrailingSlashes(value: string): string {
   return value.slice(0, end);
 }
 
+/**
+ * Order two strings by UTF-16 code unit (the order of the default sort), for any order that decides an id
+ * or what the output shows. Unlike `localeCompare`, the answer does not follow the language setting of the
+ * system, so the same input always gives the same order. A capital letter comes before a small one: "B"
+ * before "a".
+ */
+export function compareOrdinal(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** Cut a string to `max` characters (not UTF-16 units, so an emoji is never cut in half) and mark the cut with an ellipsis. */
 export function truncate(value: string, max: number): string {
   if (value.length <= max) return value;

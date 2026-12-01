@@ -8,6 +8,7 @@ import { changeLabel, fullChangeLabel } from '../core/labels.ts';
 import { runFolder, writeRunJson } from '../core/run-folder.ts';
 import { wordBudget } from '../core/storyboard-facts.ts';
 import { STORYBOARD_LIMITS, storyboardJsonSchema } from '../core/storyboard-schema.ts';
+import { compareOrdinal } from '../core/text.ts';
 import {
   AUTHORING_VALUES,
   guideFor,
@@ -128,7 +129,7 @@ function errorSummary(errors: ValidationResult['errors']): string {
   const counts = new Map<string, number>();
   for (const error of errors) counts.set(error.code, (counts.get(error.code) ?? 0) + 1);
   const codes = [...counts]
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .sort(([a, x], [b, y]) => y - x || compareOrdinal(a, b))
     .map(([code, count]) => `${code} ${count}`);
   return `Storyboard has errors: ${errors.length} (${codes.join(', ')})`;
 }

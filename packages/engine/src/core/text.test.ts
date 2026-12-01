@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   collapseLineRange,
+  compareOrdinal,
   countWords,
   decodeTextBlob,
   dedupeRefs,
@@ -32,6 +33,24 @@ describe('naturalList', () => {
     expect(naturalList(['a'])).toBe('a');
     expect(naturalList(['a', 'b'])).toBe('a and b');
     expect(naturalList(['a', 'b', 'c'])).toBe('a, b and c');
+  });
+});
+
+describe('compareOrdinal', () => {
+  it('orders by character code, so a capital letter comes before a small one', () => {
+    expect(['a/x', 'B/x', 'Z/x', '_/x', 'ä/x'].sort(compareOrdinal)).toEqual([
+      'B/x',
+      'Z/x',
+      '_/x',
+      'a/x',
+      'ä/x',
+    ]);
+  });
+
+  it('gives -1, 0 or 1', () => {
+    expect(compareOrdinal('a', 'b')).toBe(-1);
+    expect(compareOrdinal('b', 'a')).toBe(1);
+    expect(compareOrdinal('a', 'a')).toBe(0);
   });
 });
 

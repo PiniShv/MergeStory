@@ -1,7 +1,9 @@
 /** Component-to-component relationships derived from import statements. */
+import { compareOrdinal } from '../core/text.ts';
 import type { ChangedFile, FileRole, Relationship } from '../core/types.ts';
 import type { ComponentGrouping } from './components.ts';
 import { extractImports, type ImportResolver } from './imports.ts';
+import type { ImportLang } from './languages/types.ts';
 import { detectRole } from './roles.ts';
 
 export interface RelationshipFile {
@@ -19,27 +21,46 @@ export function idNumber(id: string): number {
   return m ? Number(m[1]) : 0;
 }
 
-export function buildRelationships(args: {
-  files: readonly RelationshipFile[];
-  grouping: ComponentGrouping;
-  resolver: ImportResolver;
-}): Relationship[] {
-  const { grouping, resolver } = args;
-  const edges = new Map<string, Relationship>();
-  for (const { file, role, head } of args.files) {
+/** One import of a changed file, resolved to a path. */
+export interface ResolvedImport {
+  file: ChangedFile;
+  role: FileRole;
+  /** Component of the importing file. */
+  from: string;
+  lang: ImportLang;
+  target: string;
+  /** The changed component that owns the target, or null when none does. */
+  owner: string | null;
+}
+
+/** The imports of the changed files, parsed and resolved once for the relationships and the neighbours. */
+export function resolvedImports(
+  files: readonly RelationshipFile[],
+  grouping: ComponentGrouping,
+  resolver: ImportResolver,
+): ResolvedImport[] {
+  const out: ResolvedImport[] = [];
+  for (const { file, role, head } of files) {
     if (head === null || file.status === 'deleted' || !IMPORT_ROLES.has(role)) continue;
     const from = grouping.byFile.get(file.id);
     if (!from) continue;
     for (const ref of extractImports(file.path, head)) {
       for (const target of resolver.resolve(file.path, ref)) {
-        if (target === file.path || detectRole(target) === 'test') continue;
-        const to = grouping.componentForPath(target);
-        if (!to || to === from) continue;
-        const kind = role === 'test' ? 'tests' : 'imports';
-        const key = `${from}|${to}|${kind}`;
-        if (!edges.has(key)) edges.set(key, { from, to, kind, evidence: file.id });
+        if (target === file.path) continue;
+        out.push({ file, role, from, lang: ref.lang, target, owner: grouping.componentForPath(target) });
       }
     }
+  }
+  return out;
+}
+
+export function buildRelationships(imports: readonly ResolvedImport[]): Relationship[] {
+  const edges = new Map<string, Relationship>();
+  for (const { file, role, from, target, owner } of imports) {
+    if (!owner || owner === from || detectRole(target) === 'test') continue;
+    const kind = role === 'test' ? 'tests' : 'imports';
+    const key = `${from}|${owner}|${kind}`;
+    if (!edges.has(key)) edges.set(key, { from, to: owner, kind, evidence: file.id });
   }
   return [...edges.values()].sort(compareRelationships);
 }
@@ -50,6 +71,6 @@ export function compareRelationships(
   b: Pick<Relationship, 'from' | 'to' | 'kind'>,
 ): number {
   return (
-    idNumber(a.from) - idNumber(b.from) || idNumber(a.to) - idNumber(b.to) || a.kind.localeCompare(b.kind)
+    idNumber(a.from) - idNumber(b.from) || idNumber(a.to) - idNumber(b.to) || compareOrdinal(a.kind, b.kind)
   );
 }

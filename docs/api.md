@@ -388,4 +388,6 @@ The types of the data model, the provider interfaces and the render plan are exp
 
 The stages read the `sensitive` flag of each changed file to decide what may be shown or sent. The sources
 set it from the built-in sensitive paths and `privacy.excludePaths`. If you build a change set by hand, set
-the flag yourself.
+the flag yourself, and leave sensitive and excluded paths out of `repoContext.tree` and `repoContext.paths`
+(every file path at head, used to resolve imports): the analyzer trusts both lists, and the sources already
+filter them.

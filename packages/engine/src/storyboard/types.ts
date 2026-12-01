@@ -49,7 +49,8 @@ export type IssueCode =
   | 'review-item-no-ref'
   | 'review-item-question'
   | 'key-change-not-code'
-  | 'focus-same-beat';
+  | 'focus-same-beat'
+  | 'map-mark-unchanged';
 
 export interface ValidationIssue {
   /** Location in the storyboard, e.g. "scenes[2].visual.ref". */

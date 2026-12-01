@@ -1,6 +1,7 @@
 /** Dependency changes read from manifest files at base and head. */
 
 import { basename } from '../core/posix.ts';
+import { compareOrdinal } from '../core/text.ts';
 import type { ChangedFile, DependencyChange } from '../core/types.ts';
 
 export interface DependencyEntry {
@@ -359,5 +360,5 @@ export function diffManifest(file: ChangedFile, base: string | null, head: strin
   }
   return out
     .filter((c) => !moved.has(`${c.change}:${c.name}:${c.dev}`))
-    .sort((a, b) => a.name.localeCompare(b.name) || a.change.localeCompare(b.change));
+    .sort((a, b) => compareOrdinal(a.name, b.name) || compareOrdinal(a.change, b.change));
 }

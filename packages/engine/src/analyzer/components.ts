@@ -4,6 +4,7 @@
  */
 
 import { basename, dirname } from '../core/posix.ts';
+import { compareOrdinal } from '../core/text.ts';
 import type { ChangedFile, Component, ComponentKind, FileRole } from '../core/types.ts';
 import { MONOREPO_PREFIXES, SOURCE_ROOTS } from './roles.ts';
 
@@ -26,7 +27,7 @@ export function compareChurn(a: number, b: number): number {
   return b - a;
 }
 
-interface Located {
+export interface Located {
   key: string;
   name: string;
   path: string;
@@ -50,7 +51,7 @@ const REVERSE_DOMAIN = new Set([
   'br',
   'ch',
 ]);
-const ROOT: Located = { key: '.', name: 'Project root', path: '.' };
+export const ROOT: Located = { key: '.', name: 'Project root', path: '.' };
 
 const KIND_KEYWORDS: [ComponentKind, RegExp][] = [
   ['api', /^(api|apis|routes?|controllers?|handlers?|endpoints?)$/],
@@ -97,7 +98,7 @@ function meaningfulUnder(dirs: string[]): { skipped: string[]; kept: string[] } 
 }
 
 /** Where a path lives, by layout alone. */
-function locate(path: string): Located {
+export function locate(path: string): Located {
   const dirs = path.split('/').slice(0, -1);
   const first = dirs[0];
   if (first === undefined) return ROOT;
@@ -223,7 +224,7 @@ export function groupComponents(inputs: readonly ComponentInput[]): ComponentGro
   const churn = (b: Bucket): number =>
     b.inputs.reduce((n, i) => n + (i.trivial ? 0 : i.file.additions + i.file.deletions), 0);
   const ordered = [...buckets.values()].sort(
-    (a, b) => compareChurn(churn(a), churn(b)) || a.located.path.localeCompare(b.located.path),
+    (a, b) => compareChurn(churn(a), churn(b)) || compareOrdinal(a.located.path, b.located.path),
   );
 
   const components: Component[] = [];
@@ -291,8 +292,16 @@ function inferKind(located: Placement, inputs: ComponentInput[]): ComponentKind 
     }
     for (const [kind, n] of counts) if (n / sources.length >= 0.6) return kind;
   }
+  return containerKind(located.path);
+}
 
-  const container = located.path.split('/')[0] ?? '';
+/** The kind of a folder that is not part of the change: from its path alone, as its files are not read. */
+export function kindOfPath(path: string): ComponentKind {
+  return kindFromTokens(path.split('/')) ?? containerKind(path);
+}
+
+function containerKind(path: string): ComponentKind {
+  const container = path.split('/')[0] ?? '';
   if (container === 'services' || container === 'apps') return 'service';
   if (container === 'packages' || container === 'libs' || container === 'crates') return 'package';
   return 'module';

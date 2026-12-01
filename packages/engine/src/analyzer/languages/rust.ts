@@ -136,12 +136,14 @@ function resolveImport(importer: string, ref: ImportOf<'rs'>, index: ImportIndex
   if (head === 'crate') return pick(toFiles(crateSrc, parts.slice(1)), crateSrc, parts[1]);
   if (head === 'super')
     return pick(toFiles(dirname(dirname(importer)), parts.slice(1)), dirname(dirname(importer)), parts[1]);
-  if (head && index.known.size > 0) {
-    for (const p of index.known) {
+  if (head) {
+    // Only Cargo.toml files can match: the list of every known path is too long to scan per import.
+    for (const p of index.byBase.get('Cargo.toml') ?? []) {
       const crate = /^(?:crates|packages|libs)\/([^/]+)\/Cargo\.toml$/.exec(p)?.[1];
       if (crate?.replace(/-/g, '_') === head) {
         const src = `${p.split('/').slice(0, 2).join('/')}/src`;
-        return pick(toFiles(src, parts.slice(1)), src, parts[1]);
+        // An item of the crate ("use net_util::Thing") or a grouped use ("use net_util::{a, b}") lives in its lib.rs.
+        return pick([...toFiles(src, parts.slice(1)), `${src}/lib.rs`], src, parts[1]);
       }
     }
   }

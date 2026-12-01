@@ -269,7 +269,7 @@ export function sampleChangeSet(): ChangeSet {
       deletions: files.reduce((n, f) => n + f.deletions, 0),
     },
     limits: { filesCapped: false, commitsCapped: false, note: null },
-    repoContext: { tree: [], treeTruncated: false, readmeExcerpt: null, manifests: [] },
+    repoContext: { tree: [], treeTruncated: false, readmeExcerpt: null, manifests: [], paths: [] },
   };
 }
 
@@ -357,6 +357,7 @@ export function sampleAnalysis(): Analysis {
       },
     ],
     relationships: [{ from: 'M2', to: 'M1', kind: 'imports', evidence: 'F2' }],
+    neighbours: [],
     symbols: [],
     keyHunks: [],
     risks: [],

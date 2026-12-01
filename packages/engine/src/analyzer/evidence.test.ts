@@ -9,6 +9,7 @@ function sourcesFor(files: FixtureFile[]): EvidenceSources {
     inputs: emptyInputs(),
     hiddenFileIds: new Set(),
     components: [],
+    neighbours: [],
     symbols: [],
     risks: [],
     dependencies: [],

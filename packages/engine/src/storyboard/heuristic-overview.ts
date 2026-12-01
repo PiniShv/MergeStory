@@ -1,8 +1,12 @@
-/** The big picture scene: a diagram when components are connected, the list of files when they are not. */
+/**
+ * The big picture scene: the map right after why when the length rules give the change one; otherwise a
+ * diagram when components are connected, the list of files when they are not.
+ */
+import { buildMap, type ChangeMap, mapOffered, NODE_KIND } from '../analyzer/map.ts';
 import { STORYBOARD_LIMITS as LIMITS, type Scene } from '../core/storyboard-schema.ts';
 import { countWords, naturalList, plural } from '../core/text.ts';
-import type { Component } from '../core/types.ts';
-import { type Ctx, cite, type Line } from './heuristic-context.ts';
+import type { Component, Neighbour } from '../core/types.ts';
+import { type Ctx, cite, type Line, safeText } from './heuristic-context.ts';
 import { dependencyLine, testsLine } from './heuristic-facts.ts';
 import {
   type Build,
@@ -11,7 +15,6 @@ import {
   fileBrief,
   fileClause,
   meaningfulComponents,
-  NODE_KIND,
   scene,
   sizeText,
   topFiles,
@@ -178,4 +181,91 @@ function filesScene(b: Build, components: Component[]): Scene {
 export function bigPictureScene(b: Build): Scene {
   const components = meaningfulComponents(b.ctx);
   return architectureScene(b, components) ?? filesScene(b, components);
+}
+
+/** The map of the change when the length rules give it one, or null. */
+export function offeredMap(b: Build): ChangeMap | null {
+  const map = buildMap(b.ctx.analysis);
+  return mapOffered(b.ctx.analysis, map) ? map : null;
+}
+
+/** The changed parts on the map: first those that the code scenes show, in their order, then the others. */
+function markOrder(b: Build, map: ChangeMap, code: readonly Scene[]): string[] {
+  const owner = new Map(b.ctx.analysis.files.map((file) => [file.path, file.componentId]));
+  const shown: string[] = [];
+  for (const { visual } of code) {
+    const paths =
+      visual.type === 'code'
+        ? [visual.ref.path]
+        : visual.type === 'before-after'
+          ? [visual.before.codeRef?.path, visual.after.codeRef?.path]
+          : [];
+    for (const path of paths) {
+      const id = path === undefined ? undefined : owner.get(path);
+      if (id !== undefined && !shown.includes(id)) shown.push(id);
+    }
+  }
+  const changed = map.boxes.filter((box) => box.status !== 'unchanged').map((box) => box.id);
+  return [...shown.filter((id) => changed.includes(id)), ...changed.filter((id) => !shown.includes(id))];
+}
+
+/**
+ * The map scene: the system first, then every changed part marked in the order the code scenes show
+ * them. One line says where the change sits; a second names the unchanged code it uses.
+ */
+export function mapScene(b: Build, map: ChangeMap, code: readonly Scene[]): Scene {
+  const { ctx, level } = b;
+  const parts = new Map<string, Pick<Component, 'name' | 'kind'>>([
+    ...ctx.analysis.components.map((m): [string, Component] => [m.id, m]),
+    ...ctx.analysis.neighbours.map((n): [string, Neighbour] => [n.id, n]),
+  ]);
+  /** At most two names, then a count, so the line stays short. */
+  const names = (ids: readonly string[], noun: string): string => {
+    const named = ids.slice(0, 2).flatMap((id) => {
+      const part = parts.get(id);
+      return part ? [componentPhrase(ctx, part)] : [];
+    });
+    const more = ids.length - named.length;
+    return naturalList(more > 0 ? [...named, plural(more, `more ${noun}`)] : named);
+  };
+  /** Unchanged code is a folder: "the db, auth and storage folders", then a count. */
+  const folders = (ids: readonly string[]): string => {
+    const named = ids.slice(0, 3).flatMap((id) => {
+      const name = safeText(ctx, parts.get(id)?.name);
+      return name ? [name] : [];
+    });
+    const more = ids.length - named.length;
+    return `the ${naturalList(named)} ${named.length > 1 || more > 0 ? 'folders' : 'folder'}${more > 0 ? ` and ${more} more` : ''}`;
+  };
+  const changed = markOrder(b, map, code);
+  const unchanged = map.boxes.filter((box) => box.status === 'unchanged').map((box) => box.id);
+  const lines: Line[] = [
+    { text: `The change sits in ${names(changed, 'part')}.`, evidence: cite(ctx, ...changed) },
+  ];
+  if (level.bigPictureLines >= 2 && unchanged.length > 0) {
+    const used = map.arrows.filter((arrow) => unchanged.includes(arrow.to));
+    lines.push({
+      text: `${changed.length > 1 ? 'They use' : 'It uses'} ${folders(unchanged)}, which did not change.`,
+      evidence: cite(ctx, ...unchanged, ...used.map((arrow) => arrow.evidence)),
+    });
+  } else if (level.bigPictureLines >= 2) {
+    const arrow = map.arrows[0];
+    const from = arrow ? parts.get(arrow.from) : undefined;
+    const to = arrow ? parts.get(arrow.to) : undefined;
+    if (arrow && from && to) {
+      const subject = componentPhrase(ctx, from);
+      lines.push({
+        text: `${capitalise(subject)} ${isPlural(subject) ? 'use' : 'uses'} ${componentPhrase(ctx, to)}.`,
+        evidence: cite(ctx, arrow.evidence, arrow.from, arrow.to),
+      });
+    }
+  }
+  return scene(
+    'big-picture',
+    'Where it sits',
+    lines,
+    { type: 'map', marks: changed.map((id) => ({ id, beat: 0 })) },
+    'The changed parts and the unchanged code they import, with each change marked in turn.',
+    'slide',
+  );
 }

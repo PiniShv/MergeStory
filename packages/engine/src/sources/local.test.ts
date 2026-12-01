@@ -392,6 +392,7 @@ describe('LocalGitSource', () => {
     expect(serialised).not.toContain(SECRET_TOKEN);
     expect(serialised).not.toContain(SECRET_PASSWORD);
     expect(changeSet.repoContext.tree).not.toContain('.env');
+    expect(changeSet.repoContext.paths).not.toContain('.env');
 
     expect(await reader.readFile('.env', 'head')).toBeNull();
     expect(await reader.readFile('.env', 'base')).toBeNull();
@@ -405,6 +406,7 @@ describe('LocalGitSource', () => {
     expect(JSON.stringify(changeSet)).not.toContain('Launch on Friday');
     expect(await reader.readFile('internal/plan.md', 'head')).toBeNull();
     expect(changeSet.repoContext.tree.some((entry) => entry.startsWith('internal'))).toBe(false);
+    expect(changeSet.repoContext.paths.some((path) => path.startsWith('internal'))).toBe(false);
     // Other files are unaffected.
     expect(changeSet.files.find((f) => f.path === 'src/added.ts')!.hunks).toHaveLength(1);
 

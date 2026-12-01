@@ -17,7 +17,7 @@ import { countWords, naturalList, plural } from '../core/text.ts';
 import type { Analysis, ChangeSet, ContextInputs, SymbolChange } from '../core/types.ts';
 import { type Ctx, cite, createCtx, type Line, safeSentence, safeText } from './heuristic-context.ts';
 import { authorStatements, recap, reportedRuns, testsLine, topSymbols } from './heuristic-facts.ts';
-import { bigPictureScene } from './heuristic-overview.ts';
+import { bigPictureScene, mapScene, offeredMap } from './heuristic-overview.ts';
 import { reproScenes } from './heuristic-repro.ts';
 import { type Review, reviewScene } from './heuristic-review.ts';
 import { codeScenes } from './heuristic-scenes.ts';
@@ -316,13 +316,17 @@ function buildStoryboard(ctx: Ctx, level: Level): Storyboard {
     quoted: false,
   };
   const mission = missionScene(b);
-  const bigPicture = bigPictureScene(b);
+  const map = offeredMap(b);
+  const bigPicture = map ? null : bigPictureScene(b);
   const code = codeScenes(b);
   const review = reviewScene(b);
   const repro = reproScenes(b);
+  // The map comes right after why; the other overview comes after the reproduction, as before.
   const scenes: Scene[] = [mission.scene];
+  if (map) scenes.push(mapScene(b, map, code));
   if (repro.reproduction) scenes.push(repro.reproduction);
-  scenes.push(bigPicture, ...code);
+  if (bigPicture) scenes.push(bigPicture);
+  scenes.push(...code);
   if (repro.proof) scenes.push(repro.proof);
   if (review) scenes.push(review.scene);
   scenes.push(conclusionScene(b, review, scenes));

@@ -4,7 +4,7 @@
  * that name a route). C# has no import support.
  */
 import { blockEnd, nestingDepths, type ScanProfile } from '../scan.ts';
-import { C_COMMENTS, matchAll, symbolEmitter } from './shared.ts';
+import { C_COMMENTS, inOneComponent, matchAll, symbolEmitter } from './shared.ts';
 import type { ImportOf, ImportSupport, LanguageSupport, SymbolDetector } from './types.ts';
 
 const PROFILE: ScanProfile = { lineComments: ['//'], blockComments: true, tripleQuotes: true };
@@ -152,13 +152,12 @@ const IMPORTS: ImportSupport<ImportOf<'jvm'>> = {
     const parts = spec.split('.');
     for (let n = parts.length; n >= 2; n--) {
       const rel = parts.slice(0, n).join('/');
-      for (const ext of ['.java', '.kt']) {
-        const name = `${parts[n - 1]}${ext}`;
-        const hit = (index.byBase.get(name) ?? []).find(
+      const hits = ['.java', '.kt'].flatMap((ext) =>
+        (index.byBase.get(`${parts[n - 1]}${ext}`) ?? []).filter(
           (p) => p === `${rel}${ext}` || p.endsWith(`/${rel}${ext}`),
-        );
-        if (hit) return [hit];
-      }
+        ),
+      );
+      if (hits.length > 0) return inOneComponent(hits);
     }
     return [];
   },

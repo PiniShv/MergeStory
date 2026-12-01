@@ -48,6 +48,14 @@ describe('groupComponents', () => {
     expect(m['packages/api']?.kind).toBe('api');
   });
 
+  it('numbers components of equal churn in character-code order, not in the order of the system language', () => {
+    const result = group([add('a/x.ts'), add('B/x.ts')]);
+    expect(result.components.map((m) => [m.id, m.path])).toEqual([
+      ['M1', 'B'],
+      ['M2', 'a'],
+    ]);
+  });
+
   it('groups by the first meaningful directory under a source root', () => {
     const result = group([
       add('src/retry/index.ts'),

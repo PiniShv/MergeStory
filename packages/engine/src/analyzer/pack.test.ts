@@ -81,6 +81,8 @@ describe('evidence pack structure', () => {
       '## Files',
       '## Symbols',
       '## Relationships',
+      '## Neighbours',
+      '## Map',
       '## Risks',
       '## Dependencies',
       '## Key hunks',
@@ -88,11 +90,59 @@ describe('evidence pack structure', () => {
       '## Evidence ids',
     ];
     const positions = headings.map((h) => markdown.indexOf(h));
-    // Relationships needs two components; everything else must be present.
+    // Relationships needs two components, neighbours and the map need imports; everything else must be present.
     for (const [i, h] of headings.entries())
-      if (h !== '## Relationships') expect(positions[i], h).toBeGreaterThanOrEqual(0);
+      if (h !== '## Relationships' && h !== '## Neighbours' && h !== '## Map')
+        expect(positions[i], h).toBeGreaterThanOrEqual(0);
     const present = positions.filter((p) => p >= 0);
     expect(present).toEqual([...present].sort((a, b) => a - b));
+  });
+
+  it('lists the neighbours with the components and files that import them, and their ids', async () => {
+    const { markdown } = await pack(
+      [
+        {
+          path: 'src/api/routes.ts',
+          base: null,
+          head: "import { q } from '../db/orders';\nexport const r = q;\n",
+        },
+        {
+          path: 'src/billing/pay.ts',
+          base: null,
+          head: "import { q } from '../db/orders';\nexport const p = q;\n",
+        },
+      ],
+      {},
+      { unchanged: { 'src/db/orders.ts': 'export const q = 1;\n' } },
+    );
+    const section = markdown.slice(markdown.indexOf('## Neighbours'), markdown.indexOf('## Key hunks'));
+    expect(section).toContain('Unchanged code that the changed code imports, one step away.');
+    expect(section).toContain('- N1 db (src/db, data): imported by M1 api (F1), M2 billing (F2)');
+    expect(markdown).toContain('- Neighbours: N1');
+  });
+
+  it('prints the map only when the length rules give the change one', async () => {
+    // Two parts that use unchanged code: 2 lines each is the smallest size, 15 lines each a small one.
+    const part = (name: string, lines: number): FixtureFile => ({
+      path: `src/${name}/index.ts`,
+      base: null,
+      head: `import { q } from '../db/orders';\n${Array.from({ length: lines - 1 }, (_, i) => `export const ${name}${i} = q + ${i};`).join('\n')}\n`,
+    });
+    const unchanged = { 'src/db/orders.ts': 'export const q = 1;\n' };
+    const small = await pack([part('api', 15), part('billing', 15)], {}, { unchanged });
+    expect(small.analysis.size).toBe('s');
+    const section = small.markdown.slice(
+      small.markdown.indexOf('## Map'),
+      small.markdown.indexOf('## Key hunks'),
+    );
+    expect(section).toContain('An arrow means that the first box imports the second');
+    expect(section).toContain(
+      'Boxes: M1 api (src/api, new) · M2 billing (src/billing, new) · N1 db (src/db, unchanged)',
+    );
+    expect(section).toContain('Arrows: M1 -> N1 (F1) · M2 -> N1 (F2)');
+    const smallest = await pack([part('api', 2), part('billing', 2)], {}, { unchanged });
+    expect(smallest.analysis.size).toBe('xs');
+    expect(smallest.markdown).not.toContain('## Map');
   });
 
   it('lists the recordings with their facts and their ids, with the caption masked', async () => {

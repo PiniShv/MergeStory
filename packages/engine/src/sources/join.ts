@@ -10,7 +10,8 @@
  *
  * The evidence pack cuts lists by position, so a list that a source ranks (key hunks, risks, components,
  * relationships) is ranked across the sources with the comparison of the analyzer, and equal items keep the
- * order of the letters. A list with no rank (symbols, dependencies, architecture signals) is taken in turns.
+ * order of the letters. A list with no rank across the sources (symbols, neighbours, dependencies,
+ * architecture signals) is taken in turns.
  */
 import { isMeaningfulFile, paceOf, sortLanguages } from '../analyzer/analyze.ts';
 import { compareChurn } from '../analyzer/components.ts';
@@ -46,6 +47,7 @@ export const EVIDENCE_ORIGIN: Record<EvidenceItem['kind'], 'source' | 'run'> = {
   hunk: 'source',
   symbol: 'source',
   component: 'source',
+  neighbour: 'source',
   risk: 'source',
   dependency: 'source',
   screenshot: 'run',
@@ -129,6 +131,8 @@ function renameSource(
       ...cs.repoContext,
       tree: cs.repoContext.tree.map(at),
       manifests: cs.repoContext.manifests.map((m) => ({ ...m, path: at(m.path) })),
+      // Each source resolved its imports before the join; nothing reads the listing after it.
+      paths: [],
     },
   };
   const analysis: Analysis = {
@@ -151,6 +155,12 @@ function renameSource(
       from: id(r.from),
       to: id(r.to),
       evidence: id(r.evidence),
+    })),
+    neighbours: a.neighbours.map((n) => ({
+      ...n,
+      id: id(n.id),
+      path: at(n.path),
+      usedBy: n.usedBy.map((u) => ({ componentId: id(u.componentId), fileId: id(u.fileId) })),
     })),
     symbols: a.symbols.map((s) => ({ ...s, id: id(s.id), fileId: id(s.fileId), path: at(s.path) })),
     keyHunks: a.keyHunks.map((k) => ({
@@ -279,6 +289,7 @@ export function joinSources(loaded: readonly LoadedSource[]): LoadedSource {
       // Each source keeps its own README excerpt (see `parts`).
       readmeExcerpt: null,
       manifests: changeSets.flatMap((c) => c.repoContext.manifests),
+      paths: [],
     },
     parts,
   };
@@ -329,6 +340,7 @@ export function joinSources(loaded: readonly LoadedSource[]): LoadedSource {
     files,
     components,
     relationships: analyses.flatMap((a) => a.relationships).sort(compareRelationships),
+    neighbours: inTurns(analyses.map((a) => a.neighbours)),
     symbols: inTurns(analyses.map((a) => a.symbols)),
     keyHunks: analyses.flatMap((a) => a.keyHunks).sort(compareScores),
     risks: analyses.flatMap((a) => a.risks).sort(compareRiskClass),
