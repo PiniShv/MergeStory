@@ -32,12 +32,12 @@ is made on your machine, and it stays there until you share it. Open source, und
 <td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
 </tr>
 <tr>
-<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
+<td width="50%"><b>The big picture.</b> A diagram shows the parts that changed and how they connect. A larger change opens with a map of them, right after why.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
 <td width="50%"><b>What to review.</b> Two or three places to read closely, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of three items, each with a file and line numbers."></td>
 </tr>
 </table>
 
-These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=RjTVZZuFZgQ), or open
+These frames are from a real video, made with version 1.9. [Watch it on YouTube](https://www.youtube.com/watch?v=RjTVZZuFZgQ), or open
 its [watch page](https://mergestory.pinishv.com/demo/) with the chapters, the review checklist and every claim,
 linked to the code.
 
@@ -269,7 +269,7 @@ MergeStory reads code that may be private, so the defaults are strict: no teleme
 unless configured, a one-time download of the free voice that sends nothing from the change, sensitive files (`.env`, keys, credentials) never shown or sent, secrets masked
 in all text (captions, narration, code and logs), private links that expire (or permanent links behind your
 team's sign-in), and read-only access to your repository. Screenshots and recordings you supply are shown as they
-are, apart from the regions you ask to hide. Details: [SECURITY.md](SECURITY.md).
+are, apart from the regions you ask to hide, for the whole clip or only part of it. Details: [SECURITY.md](SECURITY.md).
 
 ## How it works
 
