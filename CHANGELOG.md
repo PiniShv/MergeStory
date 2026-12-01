@@ -6,14 +6,43 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Changed:** a larger change opens with a map, right after why. The evidence pack prints a "Map" section, the
+  guide makes the map the second scene, and the offline storyboard does the same; the changed parts are marked in
+  the order the code scenes show them. The smallest changes (up to 20 changed lines) never get a map, so they keep
+  their length; a small change (up to 120 lines) gets one when two parts changed, and a larger one when the map
+  has three boxes and two arrows. Without a map, the guide has no big-picture scene any more, and the offline
+  storyboard keeps its overview after the reproduction. See [storyboard.md](docs/storyboard.md#the-format). In a
+  monorepo each package is one part, so the map of a change inside one package shows only the other packages
+  that it imports.
+- **Added:** a `map` visual. The engine draws it from the analysis: the changed parts and the unchanged
+  code that they import, with an arrow for each import. Every box looks the same at first, then the
+  storyboard's `marks` give each changed part its colour and pill in turn, and a legend says what the
+  colours and arrows mean. A writer only chooses the order and the timing of the marks, so the map shows
+  nothing that the analysis cannot prove. See [storyboard.md](docs/storyboard.md#visuals).
+- **Changed:** an `architecture` node that is unchanged needs evidence too (an `N` id, or the file that
+  imports it). Without it, `validate` warns with `no-evidence`, as it already did for a changed node.
 - **Added:** the analysis lists unchanged code that the change uses: each folder that a changed file
   imports and that no changed part owns, one step away. Each one gets an evidence id (`N1`, `N2`, ... at
   most eight, the most imported first) and a "Neighbours" section in `evidence.md` that names the changed
   files whose imports show it. A neighbour exists at head and is never a test, a document, a sensitive or
-  excluded path, or the root of the repository, so a diagram can show the context of a change and cite it.
+  excluded path, the root of the repository or a folder that holds a changed part, so a diagram can show
+  the context of a change and cite it, also an unchanged workspace package that the change imports by its
+  package name (for example `@acme/db`).
 - **Changed:** imports are resolved against every file at head, not only against the top of the tree. More
-  links between the changed parts are found as a result. A Java, Kotlin or PHP import that two files match
-  stays unresolved instead of taking the first one.
+  links between the changed parts are found as a result, also for a folder imported through its index file
+  (`../db`). A Java, Kotlin or PHP import that files in two different parts match stays unresolved instead of
+  taking the first one; files in one part (for example the source sets of one Kotlin module) count. A PHP
+  namespace prefers the file at its own path in any case (`App\Models\User` is `app/Models/User.php`). A
+  Python import inside a package no longer takes a standard library module (`io`, `types`) for a file of
+  that package. A Rust `use` of an item of another workspace crate, or a grouped `use`, finds its `lib.rs`.
+  An import by package name (`@acme/db`) also finds a workspace package that the change does not touch: the
+  names come from the `package.json` and `go.mod` files of at most 12 workspaces (such as `packages/db`): those
+  of the change first, then those named after a package that the change imports, then libraries before
+  programs (`apps`, `services`, `cmd`). The code of a package is looked for in its `src` folder, then in its own
+  folder. When the change imports something by name and the monorepo has more workspaces, the run says how
+  many it did not read.
+- **Changed:** a change set built by hand for the library needs the new `repoContext.paths`: every file path
+  at head, without sensitive and excluded paths. See [api.md](docs/api.md#library).
 - **Fixed:** the order of components, files, dependencies and risks no longer follows the language setting of
   the system. When two items tied (for example two folders with the same number of changed lines), a system
   with another language could put them the other way round, so the same change got different evidence ids
@@ -29,6 +58,7 @@ All notable changes to MergeStory are listed here, newest first.
   Safari's recorders write it, and a clip cut without re-encoding are refused too). For any other clip
   the run stops and says why; the region can still be hidden for the whole clip. The check knows the
   files that recorders and FFmpeg write, not files built by hand to fool players.
+- **Fixed:** the voice reads an issue key such as ABC12-4567 as a name, not as a range.
 
 ### Docs
 
@@ -47,6 +77,10 @@ All notable changes to MergeStory are listed here, newest first.
   `--update-description`.
 - **Added:** a question about small changes, a note for security reviews, a link from the demo watch page back
   to the website, and `robots.txt`, `sitemap.xml`, a 404 page and `favicon.ico` for the website.
+- **Changed:** the three demo videos, the frames on the website and in the README, and the demo watch page
+  are made again with the current engine. Their scenes now come in the order the engine uses today (why
+  first, then the key change, and what to review last), with no recap at the end. The website's walk-through
+  follows the same order.
 
 ## 1.9.0
 

@@ -299,6 +299,48 @@ describe('buildRenderPlan: scenes', () => {
       beat: 0,
     });
     expect(diagram.edges.every((e) => e.points.length >= 2)).toBe(true);
+    // Only a map has marks, so a drawn diagram plans exactly as before.
+    expect(diagram).not.toHaveProperty('marks');
+  });
+
+  it('draws a map from the analysis: its boxes, its arrows and the marks of the storyboard', async () => {
+    const storyboard = withScene(sample().storyboard, 's4', (scene) => {
+      scene.visual = {
+        type: 'map',
+        marks: [
+          { id: 'M2', beat: 0 },
+          { id: 'M1', beat: 1 },
+          { id: 'N7', beat: 1 },
+        ],
+      };
+    });
+    const analysis = sample().analysis;
+    analysis.components[0]!.name = 'owner@example.com';
+    const plan = await build({ storyboard, analysis });
+    const map = visualOf(plan, 's4', 'architecture');
+    expect(map.nodes.map((n) => [n.id, n.detail, n.status, n.beat])).toEqual([
+      ['M1', 'src/retry', 'added', 0],
+      ['M2', 'src', 'modified', 0],
+    ]);
+    expect(map.nodes[0]!.label).not.toContain('owner@example.com');
+    expect(map.edges.map((e) => [e.from, e.to, e.label, e.status])).toEqual([
+      ['M2', 'M1', null, 'unchanged'],
+    ]);
+    expect(map.marks).toEqual([
+      { id: 'M2', beat: 0 },
+      { id: 'M1', beat: 1 },
+    ]);
+    // The same input gives the same map, laid out the same way.
+    const again = visualOf(await build({ storyboard, analysis }), 's4', 'architecture');
+    expect(JSON.stringify(again)).toBe(JSON.stringify(map));
+  });
+
+  it('shows the changed files for a map that has too little to draw', async () => {
+    const storyboard = withScene(sample().storyboard, 's4', (scene) => {
+      scene.visual = { type: 'map', marks: [{ id: 'M1', beat: 0 }] };
+    });
+    const analysis = { ...sample().analysis, relationships: [] };
+    expect(visualOf(await build({ storyboard, analysis }), 's4', 'files').groups.length).toBeGreaterThan(0);
   });
 
   it('reads the code of a diff scene from the repository and clamps the focus', async () => {

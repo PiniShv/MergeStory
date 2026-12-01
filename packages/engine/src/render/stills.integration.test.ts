@@ -43,6 +43,8 @@ const UPDATE = process.env.MERGESTORY_UPDATE_STILLS === '1';
 const FRAMES = {
   core: [4, 25.5, 39.5],
   templates: [4.5, 27, 31.5, 36, 41.5],
+  /** The diagram of the templates plan drawn as a map: every box alike, then each changed box marked. */
+  map: [7.9, 10.8],
 } as const;
 /** Stills are drawn at 640x360 and compared at 160x90, where a pixel is the mean of 4x4. */
 const DRAWN = { width: 640, height: 360 };
@@ -52,7 +54,8 @@ const FLAT_RANGE = 6;
 
 /** A sample plan in a theme. */
 async function samplePlan(name: keyof typeof FRAMES, themeName: string): Promise<RenderPlan> {
-  const plan = JSON.parse(await readFile(join(PLANS, `${name}-sample.json`), 'utf8')) as RenderPlan;
+  const file = name === 'map' ? 'templates' : name;
+  const plan = JSON.parse(await readFile(join(PLANS, `${file}-sample.json`), 'utf8')) as RenderPlan;
   const theme = await loadTheme(themeName);
   Object.assign(plan, {
     theme: theme.base,
@@ -71,6 +74,16 @@ async function samplePlan(name: keyof typeof FRAMES, themeName: string): Promise
       kind,
       text: '',
     }));
+  }
+  if (name === 'map') {
+    // As the engine plans a map: all boxes on the first beat, plain arrows, and a mark for each changed box.
+    const map = plan.scenes[1]!.visual;
+    if (map.type !== 'architecture') throw new Error('The sample plan changed.');
+    map.nodes = map.nodes.map((node) => ({ ...node, beat: 0 }));
+    map.edges = map.edges.map((edge) => ({ ...edge, label: null, status: 'unchanged', beat: 0 }));
+    map.marks = map.nodes
+      .filter((node) => node.status !== 'unchanged')
+      .map((node, index) => ({ id: node.id, beat: index + 1 }));
   }
   return plan;
 }
@@ -192,7 +205,7 @@ describe.skipIf(!available)('golden stills', () => {
 
   for (const theme of ['dark', 'light'] as const) {
     it(`draws the ${theme} look as before, through the theme loader`, async () => {
-      for (const name of ['core', 'templates'] as const) {
+      for (const name of ['core', 'templates', 'map'] as const) {
         const times = [...FRAMES[name]];
         const out = join(dir, `${theme}-${name}`);
         const { ctx } = testContext({ home: out, runDir: out });

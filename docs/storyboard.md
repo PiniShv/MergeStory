@@ -56,19 +56,32 @@ range limits, so that one schema works for every model provider. The checker enf
 **A review item** has `title`, `detail`, `severity` (`info`, `low`, `medium` or `high`), `ref` (a
 [code reference](#code-references) or `null`) and `evidence`.
 
-A good story leads with why the change exists and its key change, and the details come after. It uses these
-scenes in this order. Skip a scene that has nothing real to show. A small change needs few scenes: why, the
-key change, where to look.
+A good story leads with why the change exists, then where it sits (when the change gets a map) and its key
+change, and the details come after. It uses these scenes in this order. Skip a scene that has nothing real to
+show. A small change needs few scenes: why, the key change, where to look.
 
 1. `mission`: why the change exists and who it helps. If the PR text does not say why, the video says so.
-2. `reproduction`: only when a reproduction or a capture of the bug (a "before" screenshot or recording) was
+2. `big-picture`: only when the evidence pack has a "Map" section: a `map` visual, with one or two lines on
+   where the change sits.
+3. `reproduction`: only when a reproduction or a capture of the bug (a "before" screenshot or recording) was
    supplied. It shows the bug happening, before any code.
-3. `under-the-hood`: one to three scenes on how the key lines work, the most important hunk first.
-4. `before-after`: only when behaviour really changes: what goes in, and what came out before and now.
-5. `proof`: only when a capture of the fix working (an "after" screenshot or recording, or a reproduction
+4. `under-the-hood`: one to three scenes on how the key lines work, the most important hunk first.
+5. `before-after`: only when behaviour really changes: what goes in, and what came out before and now.
+6. `proof`: only when a capture of the fix working (an "after" screenshot or recording, or a reproduction
    step marked `fixed`) or a test result was supplied. It shows the fix working, after the code.
-6. `big-picture`: only when two or more components changed: how they relate.
 7. `review`: two or three places to read closely, each with its file and lines, and why each matters.
+
+**When a video gets a map.** The pack prints the "Map" section, and the video opens with the map right after
+why, only when a map says something for the size of the change. The smallest changes (up to 20 changed lines,
+not counting trivial files such as lockfiles) never get one, so they keep their length. A small change (up to
+120 lines) gets one when two parts changed, and a larger one when the map has three boxes and two arrows. The
+offline storyboard follows the same rule; without a map it keeps its overview of the changed parts after the
+reproduction. Under `--max-duration`, the map is the first scene to go after a recap.
+
+A map shows only what the imports of the changed files prove. It does not show code that calls the changed
+parts, links that are not imports (HTTP calls, queues, events), anything more than one step away, or whether an
+arrow is new. In a monorepo each package is one part, so the map of a change inside one package shows only
+the other packages that it imports.
 
 When the PR text, the task, the notes or an issue says what the change does not do (out of scope, a
 follow-up, a known limit), the video says it once, in the review scene or as the last line of the mission,
@@ -199,7 +212,8 @@ never contains code.
 | `title` | A title card. | `kicker`, `heading`, `subheading`, `chips` |
 | `mission` | The problem and the goal, with up to 4 supporting points. | `problem`, `goal`, `points` |
 | `files` | The real list of changed files, with some paths emphasised. Use it when there is no structure worth drawing, and when only one component changed. | `highlightPaths`, `caption` |
-| `architecture` | Components and the links between them. Use it only when two or more components matter. Every edge must join two node ids that exist. | `direction` (`LR` or `TB`), `nodes`, `edges` |
+| `architecture` | Components and the links between them, drawn by the writer. Use it only when two or more components matter. Every edge must join two node ids that exist. | `direction` (`LR` or `TB`), `nodes`, `edges` |
+| `map` | The changed parts (without tests and docs) and the unchanged code that they import, drawn by the engine from the analysis: at most 5 changed parts and 9 boxes, with an arrow for each import. Every box looks the same at first; then each changed part is marked in turn with its colour and a NEW, CHANGED or REMOVED pill, and a legend says what the colours and arrows mean. `marks` lists the changed parts by component id (`M1`, ...), each on its beat. A mark on unchanged code (an `N` id) is dropped, and a changed part with no mark is marked on the last line. A map with fewer than two boxes or no arrow is replaced by the changed-files overview. An arrow means "uses", nothing more. | `marks` (`id`, `beat`) |
 | `flow` | A request or call that the code implements, as steps between actors. | `actors`, `steps` |
 | `code` | Real lines of code, highlighted line by line. | `ref`, `mode`, `focus`, `caption` |
 | `before-after` | Two panels. Each shows code, bullets, a screenshot, a recording or a terminal. A panel has a `kind`, and a `recording` panel names its clip in `recordingId`. A `screenshot` panel can have `highlights`. | `before`, `after`, `caption` |
@@ -215,7 +229,8 @@ never contains code.
 
 An architecture node has a `kind` (`service`, `module`, `ui`, `api`, `database`, `queue`, `external`,
 `file`, `test`, `config`, `user` or `cli`) and a `status` (`added`, `modified`, `removed` or `unchanged`).
-A node, step or item that is new or changed should cite evidence, or the checker warns.
+A node of an `architecture` visual should cite evidence, an unchanged one too (an `N` id, or the file that
+imports it), or the checker warns. So should a step and a checklist item.
 
 **Beats.** Anything that appears while a scene plays has a `beat`: the 0-based index of the narration line
 on which it appears. After speech exists, every beat gets an exact time, so the picture follows the voice.
@@ -380,7 +395,8 @@ a required text (a title, a heading or the summary) with nothing in it. These ar
 | `code-ref-unreadable` | The file could not be read at that side. In a storyboard that an agent or a person wrote, this is an error for a code visual: rewrite the scene. Otherwise the visual was replaced by the changed-files overview, or the reference was removed. |
 | `code-ref-out-of-range` | The lines are outside the file. The visual was replaced by the changed-files overview, or the reference was removed. |
 | `diff-too-tall` | The diff view needs more than 18 rows. In a storyboard that an agent or a person wrote, this is an error that names a range that fits. Otherwise the range was shortened, or switched to `snippet`. |
-| `no-evidence` | A new or changed node, step or item cites no valid evidence. |
+| `no-evidence` | A node, step or item cites no valid evidence. |
+| `map-mark-unchanged` | A `map` visual marks unchanged code (an `N` id). Only changed parts are marked, so the mark was dropped. |
 | `visual-fallback` | A visual had nothing to show and was replaced by the changed-files overview. |
 | `screenshot-unknown` | A before and after panel names a screenshot that you did not supply. The panel shows its bullets instead. |
 | `recording-unknown` | A before and after panel names a recording that you did not supply. The panel shows its bullets instead. |

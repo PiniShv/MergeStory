@@ -209,7 +209,7 @@ from a model or from the caller. The `agent` commands and the HTTP API keep one 
 A storyboard has a title, a two-sentence summary, scenes, a review checklist and a list of
 uncertainties. Each scene has a role (mission, reproduction, big picture, under the hood, before/after, proof,
 review, conclusion), narration lines with evidence ids, one visual, a transition and an optional target
-length. There are 16 visual types: `title`, `mission`, `files`, `architecture`, `flow`, `code`,
+length. There are 17 visual types: `title`, `mission`, `files`, `architecture`, `map`, `flow`, `code`,
 `before-after`, `terminal`, `browser`, `checklist`, `bullets`, `screenshot`, `recording`, `repro`, `log`, `summary`.
 
 Visual elements carry a `beat`: the index of the narration line at which they appear. After speech

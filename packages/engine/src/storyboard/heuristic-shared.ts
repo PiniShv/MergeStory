@@ -5,7 +5,7 @@
 
 import { isShowable } from '../core/path-policy.ts';
 import { basename } from '../core/posix.ts';
-import type { NodeKind, Scene } from '../core/storyboard-schema.ts';
+import type { Scene } from '../core/storyboard-schema.ts';
 import { compareOrdinal, countWords, plural } from '../core/text.ts';
 import type { ChangedFile, Component, ComponentKind } from '../core/types.ts';
 import { type Ctx, isTrivial, type Line, safeText } from './heuristic-context.ts';
@@ -77,26 +77,12 @@ const KIND_NOUN: Record<ComponentKind, string> = {
   infra: 'infrastructure code',
 };
 
-export const NODE_KIND: Record<ComponentKind, NodeKind> = {
-  module: 'module',
-  package: 'module',
-  service: 'service',
-  ui: 'ui',
-  api: 'api',
-  cli: 'cli',
-  data: 'database',
-  tests: 'test',
-  docs: 'file',
-  config: 'config',
-  infra: 'config',
-};
-
-export function componentName(ctx: Ctx, component: Component): string {
+export function componentName(ctx: Ctx, component: Pick<Component, 'name'>): string {
   return safeText(ctx, component.name) ?? 'this part';
 }
 
 /** "the http module", "the docs", "the project files". */
-export function componentPhrase(ctx: Ctx, component: Component): string {
+export function componentPhrase(ctx: Ctx, component: Pick<Component, 'name' | 'kind'>): string {
   const name = componentName(ctx, component);
   const lower = name.toLowerCase();
   // A component named after its own kind ("api" of kind api) is "the api code", not "the api API code".

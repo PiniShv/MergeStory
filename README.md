@@ -28,30 +28,30 @@ is made on your machine, and it stays there until you share it. Open source, und
 
 <table>
 <tr>
-<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
 <td width="50%"><b>The real code, line by line.</b> The key lines light up as the narrator explains them.<br><br><img src="docs/assets/frame-code.webp" alt="A video frame with the code of a retry loop. Two lines are highlighted, with a short note."></td>
+<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
 </tr>
 <tr>
-<td width="50%"><b>Before and after.</b> How behaviour changes, when there is something real to show.<br><br><img src="docs/assets/frame-flow.webp" alt="A video frame with the sequence of one request: no response, a wait, a 503 error, another wait, then 200 OK."></td>
-<td width="50%"><b>What to review.</b> Risky or subtle spots, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of five items, each with a file and line numbers."></td>
+<td width="50%"><b>The big picture.</b> An animated diagram shows which parts changed and how they connect.<br><br><img src="docs/assets/frame-diagram.webp" alt="A video frame with a diagram of five components. Two are marked changed and one is marked new."></td>
+<td width="50%"><b>What to review.</b> Two or three places to read closely, each with a file and a line.<br><br><img src="docs/assets/frame-review.webp" alt="A video frame with a review checklist of three items, each with a file and line numbers."></td>
 </tr>
 </table>
 
-These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=5WFVH8T0GG4), or open
+These frames are from a real video. [Watch it on YouTube](https://www.youtube.com/watch?v=RjTVZZuFZgQ), or open
 its [watch page](https://mergestory.pinishv.com/demo/) with the chapters, the review checklist and every claim,
 linked to the code.
 
-More real videos: [a real pull request of 94 files](https://www.youtube.com/watch?v=x63P-LXSH68) (2:25) and
-[a bug fix you can see](https://www.youtube.com/watch?v=oaLRpW8WOS0) (1:29).
+More real videos: [a real pull request of 94 files](https://www.youtube.com/watch?v=wYy6Br_SMSw) (2:01) and
+[a bug fix you can see](https://www.youtube.com/watch?v=bmOhfZGcN00) (1:17).
 
 A video tells the story in this order. A chapter appears only when it has something real to show:
 
 1. **Why:** the problem the change solves, from the pull request, the ticket or your notes. When no source says why, the video says so.
-2. **The bug happening:** the steps that show it, with a screenshot or a recording (only when you supply them).
-3. **The key change:** the most important code first, highlighted line by line.
-4. **Before and after:** what goes in, and what came out before and comes out now.
-5. **The fix working:** the capture of the fix and the real test results (only when you supply them).
-6. **The big picture:** which components changed and how they connect, when more than one did.
+2. **Where it sits:** a map of the parts that changed and the unchanged code they use, each change marked in turn (only for a change big enough to need one).
+3. **The bug happening:** the steps that show it, with a screenshot or a recording (only when you supply them).
+4. **The key change:** the most important code first, highlighted line by line.
+5. **Before and after:** what goes in, and what came out before and comes out now.
+6. **The fix working:** the capture of the fix and the real test results (only when you supply them).
 7. **What to review:** two or three places to read closely, each with a file and line link and the reason. When the pull request says what it leaves out, the video says that too.
 
 There is no recap at the end: every sentence adds something new.

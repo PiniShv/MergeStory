@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractImports, ImportResolver, loadResolverOptions } from './imports.ts';
+import { extractImports, ImportResolver, importedNames, loadResolverOptions } from './imports.ts';
 
 const specs = (path: string, content: string) => extractImports(path, content).map((r) => r.spec);
 
@@ -217,10 +217,41 @@ describe('ImportResolver', () => {
     ).toEqual([]);
   });
 
+  it('takes a Kotlin class that several source sets of one module define', () => {
+    const known = [
+      'shared/src/commonMain/kotlin/com/acme/Platform.kt',
+      'shared/src/androidMain/kotlin/com/acme/Platform.kt',
+      'shared/src/iosMain/kotlin/com/acme/Platform.kt',
+    ];
+    expect(resolve(known, 'app/src/main/java/com/acme/App.kt', 'import com.acme.Platform\n')).toEqual(known);
+  });
+
+  it('prefers the PHP file at the exact path, whatever its case, to a longer path that ends the same way', () => {
+    const known = ['app/Models/User.php', 'Modules/Billing/app/Models/User.php'];
+    expect(resolve(known, 'app/Http/C.php', 'use App\\Models\\User;\n')).toEqual(['app/Models/User.php']);
+  });
+
+  it('does not take a standard library module for a module of a package', () => {
+    const known = ['app/__init__.py', 'app/types.py', 'app/io/__init__.py', 'app/views.py'];
+    expect(resolve(known, 'app/views.py', 'from types import SimpleNamespace\nimport io\n')).toEqual([]);
+    // A top folder that is not a package can be on the path, so its modules are found.
+    expect(resolve(['scripts/helpers.py'], 'scripts/run.py', 'import helpers\n')).toEqual([
+      'scripts/helpers.py',
+    ]);
+  });
+
   it('resolves a Rust crate of the workspace through its Cargo.toml', () => {
     const known = ['crates/net-util/Cargo.toml', 'crates/net-util/src/client.rs', 'src/main.rs'];
     expect(resolve(known, 'src/main.rs', 'use net_util::client::Client;\n')).toEqual([
       'crates/net-util/src/client.rs',
+    ]);
+  });
+
+  it('finds an item of another crate, and a grouped use, in its lib.rs', () => {
+    const known = ['crates/net-util/Cargo.toml', 'crates/net-util/src/lib.rs', 'src/main.rs'];
+    expect(resolve(known, 'src/main.rs', 'use net_util::Thing;\nuse net_util::{a, b};\n')).toEqual([
+      'crates/net-util/src/lib.rs',
+      'crates/net-util/src/lib.rs',
     ]);
   });
 
@@ -242,6 +273,8 @@ describe('loadResolverOptions', () => {
   const load = (overrides: Partial<Parameters<typeof loadResolverOptions>[0]> = {}) =>
     loadResolverOptions({
       componentPaths: ['packages/a', 'packages/b', 'packages/c', 'packages/d', 'services/api', 'src'],
+      paths: [],
+      wanted: new Set(),
       languages: new Set(['js', 'go']),
       isExcluded: () => false,
       readHead: async (path) => files[path] ?? null,
@@ -308,5 +341,157 @@ describe('loadResolverOptions', () => {
         },
       }),
     ).rejects.toThrow('cancelled');
+  });
+
+  describe('workspaces that the change does not touch', () => {
+    const manifests: Record<string, string> = {
+      'packages/api/package.json': '{"name":"@acme/api"}',
+      'packages/db/package.json': '{"name":"@acme/db"}',
+      'apps/web/package.json': '{"name":"@acme/web"}',
+      'go.mod': 'module example.com/root\n',
+      'services/billing/go.mod': 'module example.com/billing\n',
+    };
+    const recording = (asked: string[]) => async (path: string) => {
+      asked.push(path);
+      return manifests[path] ?? null;
+    };
+
+    it('reads the listed manifests of other workspaces after those of the change, libraries before programs', async () => {
+      const asked: string[] = [];
+      const { packageDirs, skipped } = await load({
+        componentPaths: ['packages/api'],
+        // Not workspaces: a top folder, and a folder inside a package.
+        paths: [
+          'apps/web/package.json',
+          'docs/package.json',
+          'packages/api/package.json',
+          'packages/db/nested/package.json',
+          'packages/db/package.json',
+          'packages/db/src/index.ts',
+        ],
+        languages: new Set(['js']),
+        readHead: recording(asked),
+      });
+      expect(asked).toEqual([
+        'packages/api/package.json',
+        'packages/db/package.json',
+        'apps/web/package.json',
+      ]);
+      expect([...packageDirs]).toEqual([
+        ['@acme/api', 'packages/api'],
+        ['@acme/db', 'packages/db'],
+        ['@acme/web', 'apps/web'],
+      ]);
+      expect(skipped).toBe(0);
+    });
+
+    it('reads the Go modules of other workspaces too', async () => {
+      const { goModules } = await load({
+        componentPaths: ['services/api'],
+        paths: ['services/billing/go.mod'],
+        languages: new Set(['go']),
+        readHead: recording([]),
+      });
+      expect(goModules).toEqual([
+        { module: 'example.com/root', dir: '' },
+        { module: 'example.com/billing', dir: 'services/billing' },
+      ]);
+    });
+
+    it('never asks for an excluded manifest that the listing shows', async () => {
+      const asked: string[] = [];
+      await load({
+        componentPaths: [],
+        paths: ['apps/web/package.json', 'packages/db/package.json'],
+        languages: new Set(['js']),
+        isExcluded: (path) => path === 'packages/db/package.json',
+        readHead: recording(asked),
+      });
+      expect(asked).toEqual(['apps/web/package.json']);
+    });
+
+    it('reads the workspaces that the change imports by name first, also past the cap', async () => {
+      const asked: string[] = [];
+      // Fourteen libraries sort before packages/ui: without the name, it is past the cap.
+      const libraries = Array.from(
+        { length: 14 },
+        (_, i) => `packages/l${String(i).padStart(2, '0')}/package.json`,
+      );
+      await load({
+        componentPaths: ['apps/web'],
+        paths: [...libraries, 'packages/ui/package.json'],
+        wanted: new Set(['ui']),
+        languages: new Set(['js']),
+        readHead: recording(asked),
+      });
+      expect(asked.slice(0, 2)).toEqual(['apps/web/package.json', 'packages/ui/package.json']);
+    });
+
+    it('reads and counts nothing when the change has no JS or Go file', async () => {
+      const asked: string[] = [];
+      const many = Array.from({ length: 13 }, (_, i) => `packages/p${String(i).padStart(2, '0')}`);
+      const { skipped } = await load({
+        componentPaths: many,
+        paths: many.map((dir) => `${dir}/package.json`),
+        languages: new Set(['py']),
+        readHead: recording(asked),
+      });
+      expect(asked).toEqual([]);
+      expect(skipped).toBe(0);
+    });
+
+    it('keeps the workspaces of the change when the cap leaves others out, and counts those', async () => {
+      const asked: string[] = [];
+      const others = Array.from(
+        { length: 14 },
+        (_, i) => `packages/p${String(i).padStart(2, '0')}/package.json`,
+      );
+      const { skipped } = await load({
+        componentPaths: ['packages/zz'],
+        paths: others,
+        languages: new Set(['js']),
+        readHead: recording(asked),
+      });
+      expect(asked).toHaveLength(12);
+      expect(asked[0]).toBe('packages/zz/package.json');
+      expect(skipped).toBe(3);
+    });
+  });
+});
+
+describe('importedNames', () => {
+  it('names the folders that bare imports may live in', () => {
+    const js = [
+      "import { a } from '@acme/ui/button';",
+      "import fp from 'lodash/fp';",
+      "import { b } from './local';",
+      "import { c } from '../up';",
+      "import { d } from '@/alias';",
+      "import { e } from '~/alias';",
+      "import { f } from '#internal';",
+    ].join('\n');
+    const go = 'package main\n\nimport "example.com/billing/pkg"\n';
+    expect([
+      ...importedNames([
+        { path: 'apps/web/x.ts', head: js },
+        { path: 'cmd/tool/main.go', head: go },
+        { path: 'apps/web/gone.ts', head: null },
+      ]),
+    ]).toEqual(['ui', 'lodash', 'example.com', 'billing', 'pkg']);
+  });
+});
+
+describe('a package imported by its name', () => {
+  it('is found in src/ first, then in its own folder', () => {
+    const resolver = new ImportResolver({
+      knownPaths: ['packages/utils/index.ts', 'packages/db/index.ts', 'packages/db/src/index.ts'],
+      packageDirs: new Map([
+        ['@acme/utils', 'packages/utils'],
+        ['@acme/db', 'packages/db'],
+      ]),
+    });
+    const from = 'packages/api/src/x.ts';
+    expect(resolver.resolve(from, { lang: 'js', spec: '@acme/utils' })).toEqual(['packages/utils/index.ts']);
+    expect(resolver.resolve(from, { lang: 'js', spec: '@acme/db' })).toEqual(['packages/db/src/index.ts']);
   });
 });

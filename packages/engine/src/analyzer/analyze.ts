@@ -4,7 +4,7 @@ import type { RunContext } from '../core/context.ts';
 import { languageInfo } from '../core/languages.ts';
 import { compileGlobs, isProtectedFile, isShowable } from '../core/path-policy.ts';
 import { extname } from '../core/posix.ts';
-import { compareOrdinal, trimTrailingSlashes } from '../core/text.ts';
+import { compareOrdinal } from '../core/text.ts';
 import type {
   Analysis,
   ChangedFile,
@@ -24,11 +24,11 @@ import { groupComponents } from './components.ts';
 import { diffManifest, manifestKind } from './dependencies.ts';
 import { buildEvidenceIndex } from './evidence.ts';
 import { rankKeyHunks } from './hunks.ts';
-import { ImportResolver, importLang, loadResolverOptions } from './imports.ts';
+import { ImportResolver, importedNames, importLang, loadResolverOptions } from './imports.ts';
 import { hasImports, hasSymbols } from './languages/index.ts';
 import type { ImportLang } from './languages/types.ts';
 import { buildNeighbours } from './neighbours.ts';
-import { buildRelationships } from './relationships.ts';
+import { buildRelationships, resolvedImports } from './relationships.ts';
 import { detectRisks, type IdentifiedSymbol } from './risks.ts';
 import { detectRole, ROLE_WEIGHT } from './roles.ts';
 import { architectureSignals } from './signals.ts';
@@ -324,29 +324,40 @@ export async function analyze(
   );
   const isExcluded = compileGlobs(ctx.config.privacy.excludePaths);
 
-  // None of these reads needs another's result.
-  const [contents, dependencies, resolverOptions] = await Promise.all([
+  const [contents, dependencies] = await Promise.all([
     readContent(contentStates, files, ctx),
     readDependencies(states, files),
-    loadResolverOptions({
-      componentPaths: grouping.components.map((m) => m.path),
-      languages,
-      isExcluded,
-      readHead: (path) => files.read(path, 'head'),
-      concurrency: READ_CONCURRENCY,
-    }),
   ]);
+  // After the contents: the workspaces that the change imports by name are read first.
+  const wanted = importedNames(contents.map(({ state, head }) => ({ path: state.file.path, head })));
+  const { skipped, ...workspaces } = await loadResolverOptions({
+    componentPaths: grouping.components.map((m) => m.path),
+    paths: changeSet.repoContext.paths,
+    wanted,
+    languages,
+    isExcluded,
+    readHead: (path) => files.read(path, 'head'),
+    concurrency: READ_CONCURRENCY,
+  });
   const { identified, symbols } = pickSymbols(contents);
   ctx.signal.throwIfAborted();
 
-  const headFiles = new Set<string>(changeSet.repoContext.paths);
-  for (const s of states) if (s.file.status !== 'deleted') headFiles.add(s.file.path);
-  const knownPaths = new Set<string>(headFiles);
-  for (const entry of changeSet.repoContext.tree) knownPaths.add(trimTrailingSlashes(entry));
-  const resolver = new ImportResolver({ knownPaths, ...resolverOptions });
-  const importing = contents.map(({ state, head }) => ({ file: state.file, role: state.role, head }));
-  const relationships = buildRelationships({ files: importing, grouping, resolver });
-  const neighbours = buildNeighbours({ files: importing, grouping, resolver, headFiles });
+  // Files only, not the folders of the tree excerpt: a folder would match a bare "../db" before its index file.
+  const knownPaths = new Set<string>(changeSet.repoContext.paths);
+  for (const s of states) if (s.file.status !== 'deleted') knownPaths.add(s.file.path);
+  if (skipped > 0 && wanted.size > 0) {
+    ctx.logger.warn(
+      `Read the package.json and go.mod files of the first workspaces only; ${skipped} more were not read, so an import of one of them by its name stays unresolved.`,
+    );
+  }
+  const resolver = new ImportResolver({ knownPaths, ...workspaces });
+  const imports = resolvedImports(
+    contents.map(({ state, head }) => ({ file: state.file, role: state.role, head })),
+    grouping,
+    resolver,
+  );
+  const relationships = buildRelationships(imports);
+  const neighbours = buildNeighbours({ imports, grouping, known: resolver.known });
   ctx.signal.throwIfAborted();
 
   const { meaningfulLines, size, suggestedDurationSec } = pacing(states, grouping);

@@ -1,5 +1,6 @@
 /** Helpers that the language modules share. */
 import type { SymbolKind } from '../../core/types.ts';
+import { locate } from '../components.ts';
 import { MONOREPO_PREFIXES } from '../roles.ts';
 import { blockEnd } from '../scan.ts';
 import { type RawSymbol, signature } from '../symbol-types.ts';
@@ -14,6 +15,15 @@ export const MARKUP_COMMENTS = ['<!--', '-->'] as const;
 export function matchAll(text: string, pattern: RegExp): RegExpExecArray[] {
   pattern.lastIndex = 0;
   return [...text.matchAll(pattern)];
+}
+
+/**
+ * The files that one import matches by name, when they all lie in one component (the source sets of one
+ * module, such as commonMain and androidMain); none when they lie in several, as guessing one would draw a
+ * link that may not exist.
+ */
+export function inOneComponent(hits: readonly string[]): string[] {
+  return new Set(hits.map((p) => locate(p).key)).size === 1 ? [...hits] : [];
 }
 
 /** The package folder of a path in a monorepo ("packages/api" for "packages/api/src/a.ts"); "" elsewhere. */

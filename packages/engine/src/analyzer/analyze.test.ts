@@ -586,6 +586,67 @@ describe('analyze: neighbours', () => {
     );
     expect(py.analysis.neighbours.map((n) => n.path)).toEqual(['app/services']);
   });
+
+  it('finds a folder imported through its index file, also when the tree excerpt lists folders', async () => {
+    const { analysis } = await run(
+      [
+        { path: 'src/api/routes.ts', base: null, head: importing(['../db', '../../lib']) },
+        { path: 'package.json', base: '{}\n', head: '{"name":"shop"}\n' },
+      ],
+      {
+        unchanged: { 'src/db/index.ts': ONE, 'lib/index.ts': ONE },
+        tree: ['lib/', 'package.json', 'src/', 'src/api/', 'src/db/'],
+      },
+    );
+    expect(analysis.neighbours.map((n) => n.path)).toEqual(['lib', 'src/db']);
+    // A folder is not a file at the root: no link to the project root component.
+    expect(analysis.relationships).toEqual([]);
+  });
+
+  it('finds an unchanged workspace package that the change imports by its name', async () => {
+    const { analysis } = await run(
+      [{ path: 'packages/api/src/x.ts', base: null, head: importing(['@acme/db']) }],
+      {
+        unchanged: { 'packages/db/package.json': '{"name":"@acme/db"}\n', 'packages/db/src/index.ts': ONE },
+      },
+    );
+    expect(analysis.neighbours.map((n) => [n.id, n.path])).toEqual([['N1', 'packages/db']]);
+    expect(analysis.neighbours[0]!.usedBy).toEqual([{ componentId: 'M1', fileId: 'F1' }]);
+  });
+
+  describe('with more workspaces than it reads', () => {
+    // Twelve programs and one library: with the program of the change, more than the twelve manifests read.
+    const unchanged: Record<string, string> = {
+      'packages/ui/package.json': '{"name":"@acme/ui"}\n',
+      'packages/ui/src/index.ts': ONE,
+    };
+    for (let i = 0; i < 12; i++) unchanged[`apps/a${String(i).padStart(2, '0')}/package.json`] = '{}\n';
+    const analyzeLogged = async (head: string) => {
+      const { ctx, logs } = testContext({ captureLogs: true });
+      const built = buildChange([{ path: 'apps/web/src/x.ts', base: null, head }], { unchanged });
+      return { analysis: await analyze(built.changeSet, built.reader, emptyInputs(), ctx), logs };
+    };
+    const warnings = (logs: string[]) => logs.filter((line) => line.includes('were not read'));
+
+    it('reads the workspace that the change imports by name first, and says once how many it left out', async () => {
+      const { analysis, logs } = await analyzeLogged(importing(['@acme/ui']));
+      expect(analysis.neighbours.map((n) => n.path)).toEqual(['packages/ui']);
+      expect(warnings(logs)).toHaveLength(1);
+      expect(warnings(logs)[0]).toContain('2 more were not read');
+    });
+
+    it('says nothing when the change imports nothing by name', async () => {
+      const { logs } = await analyzeLogged(importing(['./local']));
+      expect(warnings(logs)).toEqual([]);
+    });
+  });
+
+  it('never shows a folder that holds a changed part as unchanged', async () => {
+    const { analysis } = await run([{ path: 'src/api/x.ts', base: null, head: importing(['../config']) }], {
+      unchanged: { 'src/config.ts': ONE },
+    });
+    expect(analysis.neighbours).toEqual([]);
+  });
 });
 
 describe('analyze: key hunks', () => {

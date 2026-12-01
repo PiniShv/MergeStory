@@ -131,7 +131,8 @@ function renameSource(
       ...cs.repoContext,
       tree: cs.repoContext.tree.map(at),
       manifests: cs.repoContext.manifests.map((m) => ({ ...m, path: at(m.path) })),
-      paths: cs.repoContext.paths.map(at),
+      // Each source resolved its imports before the join; nothing reads the listing after it.
+      paths: [],
     },
   };
   const analysis: Analysis = {
@@ -288,7 +289,7 @@ export function joinSources(loaded: readonly LoadedSource[]): LoadedSource {
       // Each source keeps its own README excerpt (see `parts`).
       readmeExcerpt: null,
       manifests: changeSets.flatMap((c) => c.repoContext.manifests),
-      paths: changeSets.flatMap((c) => c.repoContext.paths),
+      paths: [],
     },
     parts,
   };

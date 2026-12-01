@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { retryFixture } from '../testing/storyboard-fixtures.ts';
+import { type Fixture, retryFixture } from '../testing/storyboard-fixtures.ts';
 import { baseStoryboard, codes, type Json, run, scene } from '../testing/validate.ts';
 
 describe('architecture and flow', () => {
@@ -104,6 +104,106 @@ describe('architecture and flow', () => {
     const result = await run(sb, fx);
     const visual = result.storyboard!.scenes[2]!.visual;
     expect(visual.type === 'files' && visual.highlightPaths).toEqual(['src/http/retry.ts']);
+  });
+});
+
+/** The retry change, with one folder of unchanged code that the changed client imports. */
+function withNeighbour(): Fixture {
+  const fx = retryFixture();
+  fx.analysis.neighbours.push({
+    id: 'N1',
+    name: 'config',
+    path: 'src/config',
+    kind: 'module',
+    usedBy: [{ componentId: fx.id.component('http'), fileId: fx.id.file('src/http/client.ts') }],
+  });
+  fx.analysis.evidence.push({
+    id: 'N1',
+    kind: 'neighbour',
+    label: 'config (src/config)',
+    ref: null,
+    url: null,
+  });
+  return fx;
+}
+
+describe('map', () => {
+  it('keeps the marks of changed parts, drops the others and marks a changed part left out on the last line', async () => {
+    const fx = withNeighbour();
+    const sb = baseStoryboard(fx);
+    scene(sb, 1).visual = {
+      type: 'map',
+      marks: [
+        { id: 'N1', beat: 0 },
+        { id: 'M9', beat: 0 },
+      ],
+    };
+    const result = await run(sb, fx);
+    expect(result.errors).toEqual([]);
+    const last = scene(result.storyboard!, 1).narration.length - 1;
+    expect(result.storyboard!.scenes[1]!.visual).toEqual({
+      type: 'map',
+      marks: [{ id: fx.id.component('http'), beat: last }],
+    });
+    const warning = result.warnings.find((w) => w.code === 'map-mark-unchanged')!;
+    expect(warning.path).toBe('scenes[1].visual.marks[0]');
+    expect(warning.message).toContain(fx.id.component('http'));
+    expect(result.fixes.some((f) => f.includes('dropped the mark "M9"'))).toBe(true);
+    expect(result.fixes.some((f) => f.includes('on the last line'))).toBe(true);
+  });
+
+  it('keeps a mark on its own beat, clamped to the narration, and one mark for one part', async () => {
+    const fx = withNeighbour();
+    const sb = baseStoryboard(fx);
+    scene(sb, 1).visual = {
+      type: 'map',
+      marks: [
+        { id: ` ${fx.id.component('http')}`, beat: 9 },
+        { id: fx.id.component('http'), beat: 0 },
+      ],
+    };
+    const result = await run(sb, fx);
+    const visual = result.storyboard!.scenes[1]!.visual;
+    const last = scene(result.storyboard!, 1).narration.length - 1;
+    expect(visual.type === 'map' && visual.marks).toEqual([{ id: fx.id.component('http'), beat: last }]);
+    expect(result.fixes.some((f) => f.includes('clamped'))).toBe(true);
+  });
+
+  it('shows the changed-files overview when the map has fewer than two boxes or no arrow', async () => {
+    const fx = retryFixture();
+    const sb = baseStoryboard(fx);
+    scene(sb, 1).visual = { type: 'map', marks: [{ id: fx.id.component('http'), beat: 0 }] };
+    const result = await run(sb, fx);
+    expect(result.storyboard!.scenes[1]!.visual.type).toBe('files');
+    expect(codes(result.warnings)).toContain('visual-fallback');
+  });
+});
+
+describe('a hand-drawn diagram', () => {
+  it('wants evidence on an unchanged node too', async () => {
+    const fx = retryFixture();
+    const sb = baseStoryboard(fx);
+    const node = { detail: null, kind: 'module', beat: 0 };
+    scene(sb, 1).visual = {
+      type: 'architecture',
+      direction: 'LR',
+      nodes: [
+        { ...node, id: 'a', label: 'http', status: 'modified', evidence: [fx.id.component('http')] },
+        { ...node, id: 'b', label: 'Weather API', status: 'unchanged', evidence: [] },
+        {
+          ...node,
+          id: 'c',
+          label: 'Clock',
+          status: 'unchanged',
+          evidence: [fx.id.file('src/http/retry.ts')],
+        },
+      ],
+      edges: [],
+    };
+    const result = await run(sb, fx);
+    const missing = result.warnings.filter((w) => w.code === 'no-evidence');
+    expect(missing.map((w) => w.path)).toEqual(['scenes[1].visual.nodes[1]']);
+    expect(missing[0]!.message).toContain('unchanged');
   });
 });
 

@@ -37,6 +37,8 @@ export function beatHolders(visual: Visual): { beat: number }[] {
       return visual.points;
     case 'architecture':
       return [...visual.nodes, ...visual.edges];
+    case 'map':
+      return visual.marks;
     case 'flow':
       return visual.steps;
     case 'code':

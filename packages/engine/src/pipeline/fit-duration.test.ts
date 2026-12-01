@@ -109,6 +109,18 @@ describe('fitToMaxDuration', () => {
     expect(roles(result.storyboard)).toEqual(['mission', 'review']);
   });
 
+  it('drops the map, the second scene, before any code scene', () => {
+    const storyboard = board([
+      scene('m', 'mission', 1),
+      scene('map', 'big-picture', 1, { visual: { type: 'map', marks: [{ id: 'M1', beat: 0 }] } }),
+      scene('c1', 'under-the-hood', 1),
+      scene('c2', 'before-after', 1),
+      scene('r', 'review', 1),
+    ]);
+    const result = trimTo(storyboard, 1);
+    expect(result.droppedScenes.map((s) => s.id)).toEqual(['map', 'c2', 'c1']);
+  });
+
   it('drops the reproduction and proof scenes late: after the overview and every code scene', () => {
     const storyboard = board([
       scene('m', 'mission', 1),

@@ -596,6 +596,7 @@ async function resolveSceneRefs(scene: Scene, p: string, run: Run): Promise<void
     case 'mission':
     case 'files':
     case 'architecture':
+    case 'map':
     case 'flow':
     case 'terminal':
     case 'browser':

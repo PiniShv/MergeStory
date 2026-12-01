@@ -8,6 +8,7 @@ import {
   BASE_FONTS,
   DETAIL_LINE_HEIGHT,
   DIAGRAM_AREA,
+  type DiagramArea,
   type DiagramFonts,
   EDGE_LABEL_MAX,
   EDGE_LINE_HEIGHT,
@@ -442,14 +443,14 @@ export function foldRows(placed: Placed): Placed | null {
  * The layout in one piece, or in two rows (two columns for a top to bottom diagram) when it would
  * have to be drawn small and the two-row version can be drawn clearly larger.
  */
-function foldIfSmall(direction: 'LR' | 'TB', placed: Placed): Placed {
-  const scale = fitScale(placed.width, placed.height);
+function foldIfSmall(direction: 'LR' | 'TB', placed: Placed, area: DiagramArea): Placed {
+  const scale = fitScale(placed.width, placed.height, area);
   if (scale >= FOLD_BELOW_SCALE || placed.nodes.length < 4) return placed;
   const horizontal = direction === 'LR';
   const folded = foldRows(horizontal ? placed : transpose(placed));
   if (!folded) return placed;
   const result = horizontal ? folded : transpose(folded);
-  return fitScale(result.width, result.height) > scale * FOLD_GAIN ? result : placed;
+  return fitScale(result.width, result.height, area) > scale * FOLD_GAIN ? result : placed;
 }
 
 /** Space between nodes of one rank, and between ranks, in layout pixels. */
@@ -462,6 +463,8 @@ interface PlaceOptions {
   direction: 'LR' | 'TB';
   maxNodeWidth: number;
   fonts: DiagramFonts;
+  /** The area the diagram is zoomed into. */
+  area: DiagramArea;
   /** Extra space between nodes of one rank, on top of the usual. */
   extraNodeSep?: number;
 }
@@ -548,12 +551,16 @@ function place(
     };
   });
 
-  return foldIfSmall(direction, {
-    width: Math.ceil(box.width ?? 0),
-    height: Math.ceil(box.height ?? 0),
-    nodes: placedNodes,
-    edges: placedEdges,
-  });
+  return foldIfSmall(
+    direction,
+    {
+      width: Math.ceil(box.width ?? 0),
+      height: Math.ceil(box.height ?? 0),
+      nodes: placedNodes,
+      edges: placedEdges,
+    },
+    options.area,
+  );
 }
 
 /** Widest a card may be, tried in order: roomy first, then narrower so more text wraps. */
@@ -590,17 +597,18 @@ function solve(
   nodes: Map<string, ArchitectureVisual['nodes'][number]>,
   edges: ArchitectureVisual['edges'],
   direction: 'LR' | 'TB',
+  area: DiagramArea,
 ): Solved {
   let best: Solved | null = null;
   for (const maxNodeWidth of WIDTH_STEPS) {
-    let options: PlaceOptions = { direction, maxNodeWidth, fonts: BASE_FONTS };
+    let options: PlaceOptions = { direction, maxNodeWidth, fonts: BASE_FONTS, area };
     let placed = place(nodes, edges, options);
-    let scale = fitScale(placed.width, placed.height);
+    let scale = fitScale(placed.width, placed.height, area);
     for (let round = 0; round < MAX_FONT_ROUNDS && scale < 1; round++) {
       // Aim a little low: a slightly larger font than needed is safe, a smaller one would overflow.
-      options = { direction, maxNodeWidth, fonts: fontsForScale(scale * 0.97) };
+      options = { direction, maxNodeWidth, fonts: fontsForScale(scale * 0.97), area };
       placed = place(nodes, edges, options);
-      const next = fitScale(placed.width, placed.height);
+      const next = fitScale(placed.width, placed.height, area);
       const settled = Math.abs(next - scale) < SCALE_SETTLED;
       scale = next;
       if (settled) break;
@@ -623,9 +631,9 @@ function spread(
 ): Solved {
   const { placed, scale, options } = solved;
   const horizontal = options.direction === 'LR';
-  const area = horizontal ? DIAGRAM_AREA.h : DIAGRAM_AREA.w;
+  const { area } = options;
   const used = horizontal ? placed.height : placed.width;
-  const slack = (area - 2 * DIAGRAM_AREA.margin) / scale - used;
+  const slack = ((horizontal ? area.h : area.w) - 2 * area.margin) / scale - used;
   const ranks = new Map<number, number>();
   for (const node of placed.nodes) {
     const key = Math.round(horizontal ? node.x : node.y);
@@ -636,7 +644,7 @@ function spread(
   const extra = Math.min(MAX_EXTRA_NODE_SEP, (slack * 0.35) / (widest - 1));
   const spreadOptions = { ...options, extraNodeSep: Math.round(extra) };
   const wider = place(nodes, edges, spreadOptions);
-  const next = fitScale(wider.width, wider.height);
+  const next = fitScale(wider.width, wider.height, area);
   return next >= scale - 0.002 ? { placed: wider, scale: next, options: spreadOptions } : solved;
 }
 
@@ -647,7 +655,10 @@ function spread(
  * are dropped and repeated node ids keep their first definition, so a slightly wrong storyboard
  * still draws.
  */
-export function layoutArchitecture(visual: ArchitectureVisual): ArchitectureLayout {
+export function layoutArchitecture(
+  visual: ArchitectureVisual,
+  area: DiagramArea = DIAGRAM_AREA,
+): ArchitectureLayout {
   const direction = visual.direction === 'TB' ? 'TB' : 'LR';
   const nodes = new Map<string, ArchitectureVisual['nodes'][number]>();
   for (const node of visual.nodes) if (!nodes.has(node.id)) nodes.set(node.id, node);
@@ -655,9 +666,9 @@ export function layoutArchitecture(visual: ArchitectureVisual): ArchitectureLayo
     (edge) => nodes.has(edge.from) && nodes.has(edge.to),
   );
 
-  let best = solve(nodes, edges, direction);
+  let best = solve(nodes, edges, direction, area);
   if (best.scale < TRY_OTHER_DIRECTION && nodes.size > 1) {
-    const other = solve(nodes, edges, direction === 'LR' ? 'TB' : 'LR');
+    const other = solve(nodes, edges, direction === 'LR' ? 'TB' : 'LR', area);
     if (other.scale > best.scale * OTHER_DIRECTION_GAIN) best = other;
   }
   best = spread(best, nodes, edges);
