@@ -123,6 +123,46 @@ describe('toSpokenText: issue numbers', () => {
   ]);
 });
 
+describe('toSpokenText: issue keys', () => {
+  cases([
+    ['ABC12-4567 adds the retry.', 'ABC12 4567 adds the retry.'],
+    ['The fix for ABC12-4567 adds the retry.', 'The fix for ABC12 4567 adds the retry.'],
+    ['This closes ABC12-4567', 'This closes ABC12 4567'],
+    ['This closes ABC12-4567.', 'This closes ABC12 4567.'],
+    ['It closes ABC12-4567, then A1B2-99.', 'It closes ABC12 4567, then A1B2 99.'],
+    ['Is it ABC12-4567?', 'Is it ABC12 4567?'],
+    ['It closes ABC12-4567 and ABC12-4568.', 'It closes ABC12 4567 and ABC12 4568.'],
+    ['The retry (ABC12-4567) is back.', 'The retry (ABC12 4567) is back.'],
+    ['Ticket `ABC12-4567` and **A1B2-99**', 'Ticket ABC12 4567 and A1B2 99'],
+  ]);
+
+  it('keeps the project part whole, with only a space before the number', () => {
+    const spoken = toSpokenText('The fix for ABC12-4567 adds the retry.');
+    expect(spoken).toContain('ABC12 4567');
+    expect(spoken).not.toMatch(/A B C|ABC12,|\d-\d/);
+  });
+
+  // kokoro-js 1.2.1 deletes a comma between two digits, then reads a hyphen between two digits as "to".
+  it('keeps the key a name, because the voice library rewrites a hyphen or comma between two digits', () => {
+    const voiced = toSpokenText('The fix for ABC12-4567 adds a retry.')
+      .replace(/(?<=\d),(?=\d)/g, '')
+      .replace(/(?<=\d)-(?=\d)/g, ' to ');
+    expect(voiced).toBe('The fix for ABC12 4567 adds a retry.');
+  });
+
+  it('leaves keys without a digit before the hyphen and plain ranges as they were', () => {
+    expect(toSpokenText('Ticket ABC-123 asks for it.')).toBe('Ticket A-B-C-123 asks for it.');
+    expect(toSpokenText('UTF-8 and SHA-256')).toBe('U-T-F-8 and SHA-256');
+    expect(toSpokenText('lines 21-35')).toBe('lines 21-35');
+  });
+
+  it('leaves chained, lower-case and phone-style tokens alone, and reads FY25-26 and Q3-2026 as keys', () => {
+    expect(toSpokenText('ABC12-4567-2 and abc12-4567')).toBe('ABC12-4567-2 and abc12-4567');
+    expect(toSpokenText('Call 555-123-4567')).toBe('Call 555-123-4567');
+    expect(toSpokenText('FY25-26 and Q3-2026')).toBe('FY25 26 and Q3 2026');
+  });
+});
+
 describe('toSpokenText: units glued to numbers', () => {
   cases([
     ['It took 1.2s', 'It took 1.2 seconds'],
@@ -309,6 +349,7 @@ describe('toSpokenText: other', () => {
       'Uses timeout_ms and retry-policy values',
       'Status >= 500 or === 429 is retried; < 400 is not, and x * 2 ** n or 2^n grows.',
       'The DEV ZIP of our SaaS, an A/B test, MAX_RETRIES and the API.',
+      'It closes ABC12-4567 and A1B2-99.',
     ];
     for (const sample of samples) {
       const once = toSpokenText(sample);
@@ -333,5 +374,9 @@ describe('toSpokenTextFor', () => {
 
   it('only removes markup for other languages', () => {
     expect(toSpokenTextFor('**Hallo** `Welt`  e.g. 340ms', 'de')).toBe('Hallo Welt e.g. 340ms');
+  });
+
+  it('reads an issue key as a name in other languages too', () => {
+    expect(toSpokenTextFor('Siehe ABC12-4567.', 'de')).toBe('Siehe ABC12 4567.');
   });
 });
