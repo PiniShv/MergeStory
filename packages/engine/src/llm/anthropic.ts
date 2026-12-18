@@ -48,9 +48,9 @@ function isInstance(value: unknown, type: unknown): boolean {
 }
 
 /**
- * Rate limits, server errors and connections that failed before the server answered are tried
- * again. A timeout is not, nor a connection lost after the answer began: the model may still
- * finish and bill that answer. A timeout would most likely happen again, too.
+ * Rate limits, server errors and connections lost before the server began to send its answer are
+ * tried again. A timeout is not, nor a connection lost after the answer began to arrive: the model
+ * may still finish and bill that answer. A timeout would most likely happen again, too.
  */
 function isRetryableSdkError(err: unknown, sdk: AnthropicModule, answered: boolean): boolean {
   if (isInstance(err, sdk.APIConnectionError)) {
@@ -170,13 +170,13 @@ export function createAnthropicProvider(
       if (!apiKey) throw missingKeyError();
       const sdk = await loadSdk();
       const Anthropic = sdk.default;
-      // Whether the server answered the current try. The SDK reports a connection lost before and
-      // after that with the same error, but only the second one may be billed.
+      // Whether the server began to send its answer in the current try. The SDK reports a connection
+      // lost before and after that with the same error; after it, the model may bill the answer.
       let answered = false;
       const client = new Anthropic({
         apiKey,
         baseURL: baseUrlText,
-        // Retries happen below, so that a request the model may bill is never sent again.
+        // Retries happen below, so that a timed-out request, or one whose answer broke off, is never sent again.
         maxRetries: 0,
         timeout: timeoutMs,
         fetch: async (input, init) => {

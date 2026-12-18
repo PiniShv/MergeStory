@@ -375,21 +375,28 @@ describe('Anthropic provider errors', () => {
     expect(sdk.state.create).toHaveBeenCalledTimes(1);
   });
 
-  it('tries a failed connection again, but not one that broke after the server answered', async () => {
+  it('tries a failed connection again, but not one that broke after the answer began', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('')),
     );
+    // What the SDK does when the server begins to send its answer.
+    const answer = () =>
+      (sdk.state.constructed.at(-1)!.fetch as typeof fetch)('https://api.anthropic.com/v1/messages');
     try {
       const { ctx, provider } = setup();
       sdk.state.create
-        // The request never reached the model.
-        .mockRejectedValueOnce(new sdk.APIConnectionError(undefined, 'Connection error.'))
-        // The server answers, then the connection drops while the answer is read.
+        // The server answers that it is overloaded.
         .mockImplementationOnce(async () => {
-          const send = sdk.state.constructed.at(-1)?.fetch as typeof fetch;
-          await send('https://api.anthropic.com/v1/messages');
+          await answer();
+          throw new sdk.APIError(529, 'overloaded');
+        })
+        // The next try fails before any answer: it counts on its own, not as answered like the last one.
+        .mockRejectedValueOnce(new sdk.APIConnectionError(undefined, 'Connection error.'))
+        // The answer begins, then the connection drops.
+        .mockImplementationOnce(async () => {
+          await answer();
           throw new sdk.APIConnectionError(undefined, 'Connection error.');
         });
       const pending = failure(provider.generateJson(request(), ctx));
@@ -397,7 +404,7 @@ describe('Anthropic provider errors', () => {
       const error = await pending;
       expect(error.message).toBe('The connection to api.anthropic.com broke while the model was answering.');
       expect(error.details).toEqual({ mayBeBilled: true });
-      expect(sdk.state.create).toHaveBeenCalledTimes(2);
+      expect(sdk.state.create).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
       vi.useRealTimers();
