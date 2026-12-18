@@ -380,6 +380,18 @@ describe.skipIf(!hasDocs)('the other pages', () => {
     expect(used.filter((name) => !page.includes(`\`${name}\``))).toEqual([]);
   });
 
+  it('the example workflow pins each action that CI also uses to the commit that CI uses', () => {
+    // Dependabot updates only the workflows under .github, so the example moves by hand.
+    const pins = (text: string) =>
+      new Map(Array.from(text.matchAll(/uses: ([\w./-]+)@([0-9a-f]{40})/g), (match) => [match[1], match[2]]));
+    const ci = pins(read('.github', 'workflows', 'ci.yml'));
+    const shared = [...pins(read('examples', 'github-actions', 'mergestory.yml'))].filter(([action]) =>
+      ci.has(action),
+    );
+    expect(shared.length).toBeGreaterThan(0);
+    for (const [action, commit] of shared) expect(commit, action).toBe(ci.get(action));
+  });
+
   it('docs/api.md names every route and every function of the library', () => {
     const page = read('docs', 'api.md');
     const wanted = ['GET /v1/health', 'POST /v1/jobs', 'GET /v1/jobs/:id', 'GET /v1/jobs?limit'];
