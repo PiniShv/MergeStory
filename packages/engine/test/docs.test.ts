@@ -380,16 +380,21 @@ describe.skipIf(!hasDocs)('the other pages', () => {
     expect(used.filter((name) => !page.includes(`\`${name}\``))).toEqual([]);
   });
 
-  it('the example workflow pins each action that CI also uses to the commit that CI uses', () => {
+  it('the example workflow pins each action that CI also uses to a commit that CI uses', () => {
     // Dependabot updates only the workflows under .github, so the example moves by hand.
     const pins = (text: string) =>
-      new Map(Array.from(text.matchAll(/uses: ([\w./-]+)@([0-9a-f]{40})/g), (match) => [match[1], match[2]]));
-    const ci = pins(read('.github', 'workflows', 'ci.yml'));
-    const shared = [...pins(read('examples', 'github-actions', 'mergestory.yml'))].filter(([action]) =>
+      Array.from(text.matchAll(/uses: ([\w./-]+)@([0-9a-f]{40})/g), (match) => ({
+        action: match[1] as string,
+        commit: match[2] as string,
+      }));
+    const ci = new Map<string, Set<string>>();
+    for (const { action, commit } of pins(read('.github', 'workflows', 'ci.yml')))
+      ci.set(action, (ci.get(action) ?? new Set<string>()).add(commit));
+    const shared = pins(read('examples', 'github-actions', 'mergestory.yml')).filter(({ action }) =>
       ci.has(action),
     );
     expect(shared.length).toBeGreaterThan(0);
-    for (const [action, commit] of shared) expect(commit, action).toBe(ci.get(action));
+    for (const { action, commit } of shared) expect([...(ci.get(action) ?? [])], action).toContain(commit);
   });
 
   it('docs/api.md names every route and every function of the library', () => {
