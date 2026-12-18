@@ -4,6 +4,13 @@ All notable changes to MergeStory are listed here, newest first.
 
 ## Unreleased
 
+### Engine
+
+- **Security:** the Kokoro voice now installs the archive library `tar` 8.1.9 instead of 7.5.22, which has
+  known security problems. Speech never uses `tar`: only an install script of the ONNX runtime needs it, and
+  MergeStory never runs that script. A voice installed from the older lockfile is installed again the next
+  time a run uses it.
+
 ### Docs
 
 - **Changed:** the website and the README say that a larger change opens with a map, and that a region of a
