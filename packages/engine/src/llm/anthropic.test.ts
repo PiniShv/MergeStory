@@ -375,6 +375,35 @@ describe('Anthropic provider errors', () => {
     expect(sdk.state.create).toHaveBeenCalledTimes(1);
   });
 
+  it('tries a failed connection again, but not one that broke after the server answered', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('')),
+    );
+    try {
+      const { ctx, provider } = setup();
+      sdk.state.create
+        // The request never reached the model.
+        .mockRejectedValueOnce(new sdk.APIConnectionError(undefined, 'Connection error.'))
+        // The server answers, then the connection drops while the answer is read.
+        .mockImplementationOnce(async () => {
+          const send = sdk.state.constructed.at(-1)?.fetch as typeof fetch;
+          await send('https://api.anthropic.com/v1/messages');
+          throw new sdk.APIConnectionError(undefined, 'Connection error.');
+        });
+      const pending = failure(provider.generateJson(request(), ctx));
+      await vi.runAllTimersAsync();
+      const error = await pending;
+      expect(error.message).toBe('The connection to api.anthropic.com broke while the model was answering.');
+      expect(error.details).toEqual({ mayBeBilled: true });
+      expect(sdk.state.create).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('reports a cancelled run as ABORTED', async () => {
     const { ctx, provider } = setup();
     const controller = new AbortController();
