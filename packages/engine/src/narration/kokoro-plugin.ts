@@ -35,11 +35,13 @@ export const KOKORO_PLUGIN_PACKAGES = {
 } as const;
 
 /**
- * Packages held at a newer version than the plugin packages ask for. transformers.js pulls in the
- * image library sharp, which speech never uses; this release carries the security fixes of the
- * image libraries bundled with it.
+ * Packages held at a newer version than the plugin packages ask for, for their security fixes.
+ * Speech uses neither. transformers.js pulls in the image library sharp; this release carries the
+ * fixes of the image libraries bundled with it. The ONNX runtime pulls in the archive library tar
+ * for its install script, which is never run (see installKokoro); tar 8 has a new API that this
+ * script cannot use, so the override holds only while install scripts are skipped.
  */
-export const KOKORO_PLUGIN_OVERRIDES = { sharp: '0.35.5' } as const;
+export const KOKORO_PLUGIN_OVERRIDES = { sharp: '0.35.5', tar: '8.1.9' } as const;
 
 /** The plugin's package-lock.json, in the assets folder of the MergeStory package. */
 export const KOKORO_PLUGIN_LOCKFILE = fileURLToPath(
