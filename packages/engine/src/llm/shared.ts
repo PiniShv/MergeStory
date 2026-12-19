@@ -130,11 +130,12 @@ subscribe('undici:client:connectError', (message) => {
 
 /**
  * How a fetch failed, which decides whether the request may be sent again and whether it may be billed:
- * - `unsent`: the connection could not be made, the request could not be written in full, or nothing in the
- *   error is a network failure (an argument that fetch refused, or redirects it gave up on). Either way, the
- *   server ran nothing it could bill.
- * - `broken`: any other network failure. It happened after the whole request was handed over, so the server
- *   may have it.
+ * - `unsent`: the connection could not be made, a write of the request failed, or nothing in the error is a
+ *   network failure (an argument that fetch refused, or redirects it gave up on). Either way, the server ran
+ *   nothing it could bill.
+ * - `broken`: any other network failure, so the server may have the request. When a server closes the
+ *   connection while the request is still being written, macOS reports the failed write, but Linux often
+ *   reports a failed read: that case is `broken`, which errs towards counting the call.
  * - `stopped`: our own time limit or cancel stopped the request, so the server may have it too. This includes a
  *   limit that ends a connect that takes longer, for example through a proxy that never opens its tunnel; that
  *   errs towards counting the call.

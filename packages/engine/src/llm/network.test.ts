@@ -120,9 +120,9 @@ describe.each(['before', 'during'] as const)('a connection that breaks %s the an
 });
 
 describe('how a failed fetch is told apart', () => {
-  async function fetchError(url: string, body = '{}'): Promise<unknown> {
+  async function fetchError(url: string): Promise<unknown> {
     // A server that accepts and never answers would otherwise hold the test until fetch gives up.
-    return fetch(url, { method: 'POST', body, signal: AbortSignal.timeout(60_000) }).then(
+    return fetch(url, { method: 'POST', body: '{}', signal: AbortSignal.timeout(60_000) }).then(
       () => new Error('expected fetch to fail'),
       (err: unknown) => err,
     );
@@ -138,14 +138,6 @@ describe('how a failed fetch is told apart', () => {
     const tls = classifyFetchFailure(await fetchError(`https://127.0.0.1:${tlsReset}/`));
     expect(tls, 'Node no longer reports connect failures on undici:client:connectError').toBe('unsent');
   }, 90_000); // The first TLS connection of a process loads the root certificates: slow on a busy machine.
-
-  it('says unsent for a request that could not be written in full', async () => {
-    // The server closes as soon as it has the headers, so a large body fails while it is written.
-    const port = await listen(createServer((req) => req.socket.destroy()));
-    expect(classifyFetchFailure(await fetchError(`http://127.0.0.1:${port}/`, 'x'.repeat(8_000_000)))).toBe(
-      'unsent',
-    );
-  });
 
   it('says broken for a request the server read and then reset, or answered with something that is not HTTP', async () => {
     const { origin } = await readingServer((req) => req.socket.resetAndDestroy());
