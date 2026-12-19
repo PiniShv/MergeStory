@@ -5,7 +5,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { type AddressInfo, createServer as createTcpServer, type Server, type Socket } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { RunContext } from '../core/context.ts';
 import { MergeStoryError } from '../core/errors.ts';
 import type { LlmProvider, LlmRequest } from '../core/providers.ts';
@@ -120,6 +120,13 @@ describe.each(['before', 'during'] as const)('a connection that breaks %s the an
 });
 
 describe('how a failed fetch is told apart', () => {
+  // The first TLS connection of a process loads the root certificates (with NODE_USE_SYSTEM_CA set, those of
+  // the system too), which can take a minute on a busy machine. It happens here, so the tests keep their limits.
+  beforeAll(async () => {
+    const port = await tcpServer((socket) => socket.resetAndDestroy());
+    await fetch(`https://127.0.0.1:${port}/`).catch(() => undefined);
+  }, 300_000);
+
   async function fetchError(url: string): Promise<unknown> {
     // A server that accepts and never answers would otherwise hold the test until fetch gives up.
     return fetch(url, { method: 'POST', body: '{}', signal: AbortSignal.timeout(60_000) }).then(
@@ -137,7 +144,7 @@ describe('how a failed fetch is told apart', () => {
     const tlsReset = await tcpServer((socket) => socket.resetAndDestroy());
     const tls = classifyFetchFailure(await fetchError(`https://127.0.0.1:${tlsReset}/`));
     expect(tls, 'Node no longer reports connect failures on undici:client:connectError').toBe('unsent');
-  }, 90_000); // The first TLS connection of a process loads the root certificates: slow on a busy machine.
+  });
 
   it('says broken for a request the server read and then reset, or answered with something that is not HTTP', async () => {
     const { origin } = await readingServer((req) => req.socket.resetAndDestroy());
