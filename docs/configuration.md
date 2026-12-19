@@ -94,7 +94,7 @@ in that order. `none` means that the setting has no flag, or no variable.
 | `llm.maxInputTokens` | `24000` | The size limit of the evidence pack sent to the model, from 2000 to 200000 tokens. Smaller is cheaper. | none, none |
 | `llm.maxOutputTokens` | `12000` | The size limit of the model's answer, from 1000 to 64000 tokens. | none, none |
 | `llm.repairAttempts` | `1` | How many times the model gets the errors of the checker back to fix its storyboard, from 0 to 3. If the storyboard still has errors, the offline storyboard is used instead. | none, none |
-| `llm.timeoutMs` | `240000` | How long to wait for an answer, from 5000 to 900000 milliseconds. A request that times out is not sent again, because the provider may still bill it. The cost report cannot count such a request. | none, none |
+| `llm.timeoutMs` | `240000` | How long to wait for an answer, from 5000 to 900000 milliseconds. A request that times out is not sent again, because the provider may still bill it. The cost report counts it at its estimate. Node.js waits at most 300 seconds for an answer to start, so with Anthropic a longer limit streams the answer. When Anthropic streams (also above 16000 output tokens), the limit covers only the wait for the answer to start. The other providers wait 300 seconds at most. | none, none |
 
 ### Speech (`tts`)
 
@@ -327,10 +327,11 @@ of your final bill, and it does not cover storage, CI minutes or your coding age
 - A model call that fails the checker is sent back for repair, and each repair is checked too. When the
   budget has no room left for a repair, the offline storyboard takes over.
 - Speech is checked before each request, from the number of characters.
-- A model call that times out, or whose answer cannot be read, may still be billed by the provider, so it is
-  counted at its estimate and a warning says so. That estimate counts against the budget for the rest of the
-  run. A speech request that times out (also when it is tried again), or whose audio cannot be read after
-  the service answered, is counted the same way. A request you cancel is not counted.
+- A model call that times out, whose connection breaks after the request was sent, or whose answer cannot be
+  read or ends with an error, may still be billed by the provider, so it is not sent again. It is counted at
+  its estimate, and a warning says so. That estimate counts against the budget for the rest of the run. A
+  speech request that times out (also when it is tried again), or whose audio cannot be read after the
+  service answered, is counted the same way. A request you cancel is not counted.
 - A cached answer or clip costs nothing. Local speech (Kokoro, macOS `say`) costs nothing. A model server on
   this machine or on a private network counts as $0 only when no price is known for its model (built in or in
   `pricing`), because MergeStory cannot see what you pay to run it. A warning names the model, once. With a

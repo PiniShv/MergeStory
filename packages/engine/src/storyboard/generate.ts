@@ -193,7 +193,8 @@ async function ask(
   try {
     response = await provider.generateJson(request, ctx);
   } catch (err) {
-    // A timeout, an answer that broke off or one that cannot be read may still be billed, so it is counted at its estimate.
+    // A timeout, a connection that broke after the request was sent, or an answer that cannot be read may still be
+    // billed, so it is counted at its estimate.
     // Failures with known usage (refused, cut off) are recorded by the provider and not marked.
     if (isMergeStoryError(err) && err.details?.mayBeBilled) {
       ctx.cost.record({
@@ -212,7 +213,7 @@ async function ask(
         ctx.progress({
           stage: 'storyboard',
           status: 'warn',
-          message: `The model call timed out, or its answer broke off or could not be read. The provider may still bill it, so it is counted at its estimate ($${(estimatedCost ?? 0).toFixed(4)}).`,
+          message: `The model call timed out, its connection broke after the request was sent, or its answer could not be read. The provider may still bill it, so it is counted at its estimate ($${(estimatedCost ?? 0).toFixed(4)}).`,
         });
       }
     }

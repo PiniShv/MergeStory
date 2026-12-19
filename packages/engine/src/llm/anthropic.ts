@@ -15,12 +15,17 @@ import type { LlmProvider, LlmRequest, LlmResponse } from '../core/providers.ts'
 import { parseRetryAfter, retry } from '../core/retry.ts';
 import { budgetLlmCostUsd, llmPriceNote } from './prices.ts';
 import {
+  brokenConnectionError,
   buildMessages,
+  classifyFetchFailure,
+  FETCH_HEADERS_TIMEOUT_MS,
+  type FetchFailure,
   markMayBeBilled,
   parseEndpointUrl,
   parseJsonLoose,
   recordBilledFailure,
   safeSnippet,
+  timeoutError,
 } from './shared.ts';
 
 type AnthropicModule = typeof import('@anthropic-ai/sdk');
@@ -47,15 +52,16 @@ function isInstance(value: unknown, type: unknown): boolean {
   return typeof type === 'function' && value instanceof (type as new (...args: never[]) => unknown);
 }
 
+/** How a try went, as fetch saw it: the answer began to arrive, or how fetch failed (see FetchFailure). */
+type TryOutcome = 'answered' | FetchFailure;
+
 /**
- * Rate limits, server errors and connections lost before the server began to send its answer are
- * tried again. A timeout is not, nor a connection lost after the answer began to arrive: the model
- * may still finish and bill that answer. A timeout would most likely happen again, too.
+ * Rate limits, server errors and connections that could not be made are tried again. A request that
+ * may have reached the server is not: a timeout, or a connection that broke after it was made. The
+ * model may still finish and bill that request, and a timeout would most likely happen again, too.
  */
-function isRetryableSdkError(err: unknown, sdk: AnthropicModule, answered: boolean): boolean {
-  if (isInstance(err, sdk.APIConnectionError)) {
-    return !answered && !isInstance(err, sdk.APIConnectionTimeoutError);
-  }
+function isRetryableSdkError(err: unknown, sdk: AnthropicModule, outcome: TryOutcome): boolean {
+  if (isInstance(err, sdk.APIConnectionError)) return outcome === 'unsent';
   if (!isInstance(err, sdk.APIError)) return false;
   const status = (err as { status?: number }).status;
   return status !== undefined && (status === 429 || status >= 500);
@@ -74,7 +80,7 @@ function mapSdkError(
   ctx: RunContext,
   host: string,
   timeoutMs: number,
-  answered: boolean,
+  outcome: TryOutcome,
 ): MergeStoryError {
   if (err instanceof MergeStoryError) return err;
   if (ctx.signal.aborted) return abortedError(err);
@@ -91,36 +97,18 @@ function mapSdkError(
       hint: 'Wait a minute and run again, or pick another model.',
     });
   }
-  if (isInstance(err, sdk.APIConnectionTimeoutError)) {
-    return new MergeStoryError(
-      'LLM_FAILED',
-      `The model did not answer within ${Math.round(timeoutMs / 1000)} seconds.`,
-      {
+  // The SDK calls every failure whose text says "timed out" a timeout, also a connect timeout and a connection
+  // that timed out after the request was sent; only our own limit is one.
+  if (isInstance(err, sdk.APIConnectionError)) {
+    if (outcome === 'unsent') {
+      return new MergeStoryError('LLM_FAILED', `Could not reach ${host}.`, {
         cause: err,
         retryable: true,
-        hint: 'Raise llm.timeoutMs, lower llm.effort, or shorten the change.',
-        details: { mayBeBilled: true },
-      },
-    );
-  }
-  if (isInstance(err, sdk.APIConnectionError)) {
-    if (answered) {
-      return new MergeStoryError(
-        'LLM_FAILED',
-        `The connection to ${host} broke while the model was answering.`,
-        {
-          cause: err,
-          retryable: true,
-          hint: 'Check your network connection, then run again.',
-          details: { mayBeBilled: true },
-        },
-      );
+        hint: 'Check your network connection and ANTHROPIC_BASE_URL.',
+      });
     }
-    return new MergeStoryError('LLM_FAILED', `Could not reach ${host}.`, {
-      cause: err,
-      retryable: true,
-      hint: 'Check your network connection and ANTHROPIC_BASE_URL.',
-    });
+    if (outcome !== 'stopped') return brokenConnectionError(host, err);
+    return timeoutError(timeoutMs, 'Raise llm.timeoutMs, lower llm.effort, or shorten the change.', err);
   }
   if (isInstance(err, sdk.APIError)) {
     const api = err as { status?: number; message?: string };
@@ -131,7 +119,7 @@ function mapSdkError(
     else if (status === 403) hint = 'The API key has no access to this model.';
     else if (status === 404) hint = 'The model was not found. Check llm.model.';
     else if (status === 413) hint = 'The request is too large. Lower llm.maxInputTokens.';
-    return new MergeStoryError(
+    const error = new MergeStoryError(
       'LLM_FAILED',
       `Anthropic returned an error${status ? ` (HTTP ${status})` : ''}: ${detail}`,
       {
@@ -141,8 +129,22 @@ function mapSdkError(
         details: status ? { status } : undefined,
       },
     );
+    // An error event in a stream that had begun: the model may have worked on the answer.
+    return status === undefined && outcome === 'answered' ? markMayBeBilled(error) : error;
   }
+  // An answer arrived but could not be read, for example a body that is not JSON or a stream that ended early.
+  if (outcome === 'answered') return unreadableAnswerError(host, err);
   return toMergeStoryError(err, 'LLM_FAILED');
+}
+
+/** An answer that arrived but cannot be read. The call may still be billed. */
+function unreadableAnswerError(host: string, cause?: unknown): MergeStoryError {
+  return markMayBeBilled(
+    new MergeStoryError('LLM_FAILED', 'The answer could not be read.', {
+      cause,
+      hint: `Check that ${host} is an Anthropic Messages endpoint.`,
+    }),
+  );
 }
 
 /** Provider for the Anthropic Messages API. Throws CONFIG_INVALID when no key or a bad base URL is configured. */
@@ -170,21 +172,29 @@ export function createAnthropicProvider(
       if (!apiKey) throw missingKeyError();
       const sdk = await loadSdk();
       const Anthropic = sdk.default;
-      // Whether the server began to send its answer in the current try. The SDK reports a connection
-      // lost before and after that with the same error; after it, the model may bill the answer.
-      let answered = false;
+      // How the current try went. The SDK reports a connection that could not be made and one that broke later
+      // with the same error, but only the second one may be billed.
+      let outcome: TryOutcome = 'unsent';
       const client = new Anthropic({
         apiKey,
         baseURL: baseUrlText,
-        // Retries happen below, so that a timed-out request, or one whose answer broke off, is never sent again.
+        // Retries happen below, so that a request that may have reached the server is never sent again.
         maxRetries: 0,
         timeout: timeoutMs,
         fetch: async (input, init) => {
-          const response = await fetch(input, init);
-          answered = true;
-          return response;
+          try {
+            const response = await fetch(input, init);
+            outcome = 'answered';
+            return response;
+          } catch (err) {
+            outcome = classifyFetchFailure(err);
+            throw err;
+          }
         },
       });
+      // A streamed answer begins at once, so its wait is not cut off where fetch stops waiting for one.
+      const streamed =
+        request.maxOutputTokens > STREAM_ABOVE_OUTPUT_TOKENS || timeoutMs > FETCH_HEADERS_TIMEOUT_MS;
 
       const format = { type: 'json_schema' as const, schema: request.jsonSchema };
       const messages = buildMessages(request);
@@ -208,8 +218,8 @@ export function createAnthropicProvider(
         try {
           message = await retry(
             () => {
-              answered = false;
-              return request.maxOutputTokens > STREAM_ABOVE_OUTPUT_TOKENS
+              outcome = 'unsent';
+              return streamed
                 ? client.messages.stream(params, { signal: ctx.signal }).finalMessage()
                 : client.messages.create(params, { signal: ctx.signal });
             },
@@ -217,7 +227,7 @@ export function createAnthropicProvider(
               attempts: MAX_RETRIES + 1,
               minDelayMs: 1000,
               signal: ctx.signal,
-              isRetryable: (err) => isRetryableSdkError(err, sdk, answered),
+              isRetryable: (err) => isRetryableSdkError(err, sdk, outcome),
               delayFor: (err) =>
                 parseRetryAfter((err as { headers?: Headers }).headers?.get?.('retry-after')),
               onRetry: ({ attempt, delayMs }) =>
@@ -236,7 +246,7 @@ export function createAnthropicProvider(
             ctx.logger.info('The model does not accept an effort setting. Trying again without it.');
             continue;
           }
-          throw mapSdkError(err, sdk, ctx, baseUrl.host, timeoutMs, answered);
+          throw mapSdkError(err, sdk, ctx, baseUrl.host, timeoutMs, outcome);
         }
       }
 
@@ -246,11 +256,7 @@ export function createAnthropicProvider(
         typeof message.usage.output_tokens !== 'number' ||
         !Array.isArray(message.content)
       ) {
-        throw markMayBeBilled(
-          new MergeStoryError('LLM_FAILED', 'The answer could not be read.', {
-            hint: `Check that ${baseUrl.host} is an Anthropic Messages endpoint.`,
-          }),
-        );
+        throw unreadableAnswerError(baseUrl.host);
       }
 
       const outputTokens = message.usage.output_tokens;

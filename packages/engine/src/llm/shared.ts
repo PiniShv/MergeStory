@@ -1,4 +1,5 @@
 /** Helpers shared by the LLM providers. */
+import { subscribe } from 'node:diagnostics_channel';
 import type { RunContext } from '../core/context.ts';
 import { type ErrorCode, MergeStoryError } from '../core/errors.ts';
 import { isPrivateHostname } from '../core/net.ts';
@@ -111,6 +112,79 @@ export function markMayBeBilled(error: MergeStoryError): MergeStoryError {
     retryable: error.retryable,
     details: { ...error.details, mayBeBilled: true },
   });
+}
+
+/** The longest that Node's fetch waits for an answer to begin (the headersTimeout of its HTTP client). */
+export const FETCH_HEADERS_TIMEOUT_MS = 300_000;
+
+/**
+ * The errors with which fetch could not make a connection: a name that does not resolve, a refused connection,
+ * a connect timeout, a TLS handshake or a proxy tunnel that failed. fetch's HTTP client (undici) reports each of
+ * them on this channel: an error code alone cannot tell a reset handshake from a reset request.
+ */
+const connectErrors = new WeakSet<object>();
+subscribe('undici:client:connectError', (message) => {
+  const { error } = message as { error?: unknown };
+  if (typeof error === 'object' && error !== null) connectErrors.add(error);
+});
+
+/**
+ * How a fetch failed, which decides whether the request may be sent again and whether it may be billed:
+ * - `unsent`: the connection could not be made, a write of the request failed, or nothing in the error is a
+ *   network failure (an argument that fetch refused, or redirects it gave up on). Either way, the server ran
+ *   nothing it could bill.
+ * - `broken`: any other network failure, so the server may have the request. When a server closes the
+ *   connection while the request is still being written, macOS reports the failed write, but Linux often
+ *   reports a failed read: that case is `broken`, which errs towards counting the call.
+ * - `stopped`: our own time limit or cancel stopped the request, so the server may have it too. This includes a
+ *   limit that ends a connect that takes longer, for example through a proxy that never opens its tunnel; that
+ *   errs towards counting the call.
+ */
+export type FetchFailure = 'unsent' | 'broken' | 'stopped';
+
+export function classifyFetchFailure(err: unknown): FetchFailure {
+  let failure: FetchFailure = 'unsent';
+  for (let cause: unknown = err; cause instanceof Error; cause = cause.cause) {
+    if (connectErrors.has(cause) || (cause as NodeJS.ErrnoException).syscall === 'write') return 'unsent';
+    if (cause instanceof DOMException && (cause.name === 'AbortError' || cause.name === 'TimeoutError')) {
+      failure = 'stopped';
+    } else if (failure === 'unsent' && isNetworkFailure(cause)) {
+      failure = 'broken';
+    }
+  }
+  return failure;
+}
+
+/**
+ * An error of Node's network stack, TLS or undici: it has a code, or it is undici's parser error for a reply that
+ * is not HTTP. An argument that fetch cannot use fails before anything is sent, so it is not one.
+ */
+function isNetworkFailure(cause: Error): boolean {
+  if (cause instanceof MergeStoryError) return false;
+  const code = (cause as NodeJS.ErrnoException).code;
+  if (typeof code !== 'string') return cause.name === 'HTTPParserError';
+  return (
+    !code.startsWith('ERR_INVALID_') && code !== 'UND_ERR_INVALID_ARG' && code !== 'UND_ERR_NOT_SUPPORTED'
+  );
+}
+
+/** The error of a request whose connection broke after it was sent. The provider may bill it, so it is not sent again. */
+export function brokenConnectionError(host: string, cause: unknown): MergeStoryError {
+  return new MergeStoryError('LLM_FAILED', `The connection to ${host} broke after the request was sent.`, {
+    cause,
+    retryable: true,
+    hint: 'Check your network connection, and that the base URL points at the model server, then run again.',
+    details: { mayBeBilled: true },
+  });
+}
+
+/** The model did not answer within the time limit. The server may still finish and bill the request. */
+export function timeoutError(timeoutMs: number, hint: string, cause: unknown): MergeStoryError {
+  return new MergeStoryError(
+    'LLM_FAILED',
+    `The model did not answer within ${Math.round(timeoutMs / 1000)} seconds.`,
+    { cause, retryable: true, hint, details: { mayBeBilled: true } },
+  );
 }
 
 /** First part of a message, redacted and on one line, safe to put in an error. */

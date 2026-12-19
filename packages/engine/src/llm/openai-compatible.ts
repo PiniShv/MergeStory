@@ -17,13 +17,17 @@ import type { LlmProvider, LlmRequest, LlmResponse } from '../core/providers.ts'
 import { defaultIsRetryable, fetchWithRetry, HttpError, NON_RETRYABLE_429 } from '../core/retry.ts';
 import { budgetLlmCostUsd, llmPriceNote } from './prices.ts';
 import {
+  brokenConnectionError,
   buildMessages,
+  classifyFetchFailure,
+  FETCH_HEADERS_TIMEOUT_MS,
   markMayBeBilled,
   parseEndpointUrl,
   parseJsonLoose,
   readBodyLimited,
   recordBilledFailure,
   safeSnippet,
+  timeoutError,
 } from './shared.ts';
 
 export type OpenAiFlavor = 'openai' | 'openai-compatible';
@@ -155,13 +159,16 @@ function adaptDialect(dialect: Dialect, applied: Set<string>, errorText: string)
 }
 
 /**
- * A timeout is not retried: the model may still finish and bill that answer, and the next try would
- * most likely time out as well. (A quota 429 is not retryable anywhere; see HttpError.)
+ * A request that may have reached the server is not retried: a timeout, or a connection that broke after
+ * it was made. The model may still finish and bill that request, and a timeout would most likely happen
+ * again as well. (A quota 429 is not retryable anywhere; see HttpError.)
  */
 function isRetryable(err: unknown): boolean {
-  if (err instanceof TimedOutError) return false;
+  if (err instanceof TimedOutError || classifyFetchFailure(err) !== 'unsent') return false;
   return defaultIsRetryable(err);
 }
+
+const TIMEOUT_HINT = `Raise llm.timeoutMs (this provider waits ${FETCH_HEADERS_TIMEOUT_MS / 1000} seconds at most) or shorten the change.`;
 
 /** The message inside an error body. The body may be an object, a plain string or cut off. */
 function errorMessageOf(snippet: string): string {
@@ -238,20 +245,17 @@ function mapFailure(
   }
   if (err instanceof MergeStoryError) {
     if (err.code !== 'INTERNAL') return err;
-    const timedOut = err instanceof TimedOutError;
+    // A timed-out request may have reached the server, and one whose connection broke after it was made did: the
+    // server may still bill it.
+    if (err instanceof TimedOutError) return timeoutError(options.timeoutMs, TIMEOUT_HINT, err);
+    if (classifyFetchFailure(err) === 'broken') return brokenConnectionError(host, err);
     return new MergeStoryError(
       'LLM_FAILED',
-      timedOut
-        ? `The model did not answer within ${Math.round(options.timeoutMs / 1000)} seconds.`
-        : `Could not reach ${host}: ${safeSnippet(ctx, err.message, 160)}`,
+      `Could not reach ${host}: ${safeSnippet(ctx, err.message, 160)}`,
       {
         cause: err,
         retryable: true,
-        hint: timedOut
-          ? 'Raise llm.timeoutMs or shorten the change.'
-          : 'Check your network connection and llm.baseUrl. A local server must be running.',
-        // A timed-out request reached the server, which may still finish and bill it; a failed connection did not.
-        ...(timedOut ? { details: { mayBeBilled: true } } : {}),
+        hint: 'Check your network connection and llm.baseUrl. A local server must be running.',
       },
     );
   }
@@ -351,7 +355,9 @@ function readCompletion(
 }
 
 /** Provider for the Chat Completions API of OpenAI or any server that speaks it. */
-export function createOpenAiProvider(options: OpenAiProviderOptions): LlmProvider {
+export function createOpenAiProvider(input: OpenAiProviderOptions): LlmProvider {
+  // The answer is not streamed, and fetch stops waiting for one to begin after FETCH_HEADERS_TIMEOUT_MS.
+  const options = { ...input, timeoutMs: Math.min(input.timeoutMs, FETCH_HEADERS_TIMEOUT_MS) };
   const baseUrlText = options.baseUrl.href.replace(/\/+$/, '');
   const host = options.baseUrl.host;
   // A server on this machine or a private network (for example Ollama) bills nothing.
@@ -412,6 +418,10 @@ export function createOpenAiProvider(options: OpenAiProviderOptions): LlmProvide
         } catch (err) {
           // A cancel while the body is read keeps its code and is not a billing doubt.
           if (ctx.signal.aborted) throw abortedError(err);
+          // The time limit of the request also runs while its answer is read.
+          const failure = classifyFetchFailure(err);
+          if (failure === 'stopped') throw timeoutError(options.timeoutMs, TIMEOUT_HINT, err);
+          if (failure === 'broken') throw brokenConnectionError(host, err);
           // The server answered, so it may bill the call although its answer cannot be read.
           throw markMayBeBilled(
             err instanceof MergeStoryError

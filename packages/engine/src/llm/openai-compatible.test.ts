@@ -442,6 +442,60 @@ describe('OpenAI errors', () => {
     }
   });
 
+  it('does not send a request again when its connection broke after it was sent, and marks it as possibly billed', async () => {
+    const { ctx, provider } = ollama();
+    const closed = Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' });
+    fetchMock.mockRejectedValue(new TypeError('fetch failed', { cause: closed }));
+    const error = await failure(provider.generateJson(request(), ctx));
+    expect(error.message).toBe('The connection to localhost:11434 broke after the request was sent.');
+    expect(error.details).toEqual({ mayBeBilled: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that the connection broke, not that the answer is not JSON, when the answer breaks off', async () => {
+    const { ctx, provider } = ollama();
+    const closed = Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' });
+    const body = new ReadableStream({
+      start: (stream) => stream.error(new TypeError('terminated', { cause: closed })),
+    });
+    fetchMock.mockResolvedValue(new Response(body, { status: 200 }));
+    const error = await failure(provider.generateJson(request(), ctx));
+    expect(error.message).toBe('The connection to localhost:11434 broke after the request was sent.');
+    expect(error.details).toEqual({ mayBeBilled: true });
+  });
+
+  it('says that the model did not answer in time when the time limit ends while the answer is read', async () => {
+    const { ctx, provider } = ollama();
+    const body = new ReadableStream({
+      start: (stream) =>
+        stream.error(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
+    });
+    fetchMock.mockResolvedValue(new Response(body, { status: 200 }));
+    const error = await failure(provider.generateJson(request(), ctx));
+    expect(error.message).toBe('The model did not answer within 240 seconds.');
+    expect(error.details).toEqual({ mayBeBilled: true });
+  });
+
+  it('waits no longer than fetch waits for an answer to start, and says so', async () => {
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => AbortSignal.abort(new DOMException('late', 'TimeoutError')));
+    try {
+      const { ctx, provider } = setup('openai-compatible', {
+        baseUrl: 'http://localhost:11434/v1',
+        model: 'llama3.1',
+        timeoutMs: 600_000,
+      });
+      fetchMock.mockImplementation((_url: string, init: RequestInit) => Promise.reject(init.signal?.reason));
+      const error = await failure(provider.generateJson(request(), ctx));
+      expect(timeout).toHaveBeenCalledWith(300_000);
+      expect(error.message).toBe('The model did not answer within 300 seconds.');
+      expect(error.hint).toContain('300 seconds at most');
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   it('says that the model did not answer in time, and that another try may work, when the request times out', async () => {
     vi.useFakeTimers();
     // A request whose time limit has already run out, so the test does not wait for it.
