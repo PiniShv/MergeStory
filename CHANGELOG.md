@@ -6,6 +6,11 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Security:** the Kokoro voice now installs the archive library `tar` 8.1.9 instead of 7.5.22, which has
+  known security problems. Speech never uses `tar`: only an install script of the ONNX runtime needs it, and
+  MergeStory never runs that script. A voice installed from the older lockfile is installed again the next
+  time a run uses it. On Windows, where the voice is installed by hand, install it again with the steps that
+  the run shows.
 - **Fixed:** when the connection to Anthropic breaks while the answer comes in, the error says so and the
   request is not sent again, because the model may bill it. The cost report counts that call at its estimate,
   as it does for a timeout. Before, such a call was not counted.
