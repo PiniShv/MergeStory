@@ -48,11 +48,14 @@ function isInstance(value: unknown, type: unknown): boolean {
 }
 
 /**
- * Rate limits, server errors and failed connections are tried again. A timeout is not: the model
- * may still finish and bill that answer, and the next try would most likely time out as well.
+ * Rate limits, server errors and connections lost before the server began to send its answer are
+ * tried again. A timeout is not, nor a connection lost after the answer began to arrive: the model
+ * may still finish and bill that answer. A timeout would most likely happen again, too.
  */
-function isRetryableSdkError(err: unknown, sdk: AnthropicModule): boolean {
-  if (isInstance(err, sdk.APIConnectionError)) return !isInstance(err, sdk.APIConnectionTimeoutError);
+function isRetryableSdkError(err: unknown, sdk: AnthropicModule, answered: boolean): boolean {
+  if (isInstance(err, sdk.APIConnectionError)) {
+    return !answered && !isInstance(err, sdk.APIConnectionTimeoutError);
+  }
   if (!isInstance(err, sdk.APIError)) return false;
   const status = (err as { status?: number }).status;
   return status !== undefined && (status === 429 || status >= 500);
@@ -71,6 +74,7 @@ function mapSdkError(
   ctx: RunContext,
   host: string,
   timeoutMs: number,
+  answered: boolean,
 ): MergeStoryError {
   if (err instanceof MergeStoryError) return err;
   if (ctx.signal.aborted) return abortedError(err);
@@ -100,6 +104,18 @@ function mapSdkError(
     );
   }
   if (isInstance(err, sdk.APIConnectionError)) {
+    if (answered) {
+      return new MergeStoryError(
+        'LLM_FAILED',
+        `The connection to ${host} broke while the model was answering.`,
+        {
+          cause: err,
+          retryable: true,
+          hint: 'Check your network connection, then run again.',
+          details: { mayBeBilled: true },
+        },
+      );
+    }
     return new MergeStoryError('LLM_FAILED', `Could not reach ${host}.`, {
       cause: err,
       retryable: true,
@@ -154,12 +170,20 @@ export function createAnthropicProvider(
       if (!apiKey) throw missingKeyError();
       const sdk = await loadSdk();
       const Anthropic = sdk.default;
+      // Whether the server began to send its answer in the current try. The SDK reports a connection
+      // lost before and after that with the same error; after it, the model may bill the answer.
+      let answered = false;
       const client = new Anthropic({
         apiKey,
         baseURL: baseUrlText,
-        // Retries happen below, so that a timed-out request is never sent again.
+        // Retries happen below, so that a timed-out request, or one whose answer broke off, is never sent again.
         maxRetries: 0,
         timeout: timeoutMs,
+        fetch: async (input, init) => {
+          const response = await fetch(input, init);
+          answered = true;
+          return response;
+        },
       });
 
       const format = { type: 'json_schema' as const, schema: request.jsonSchema };
@@ -183,15 +207,17 @@ export function createAnthropicProvider(
         };
         try {
           message = await retry(
-            () =>
-              request.maxOutputTokens > STREAM_ABOVE_OUTPUT_TOKENS
+            () => {
+              answered = false;
+              return request.maxOutputTokens > STREAM_ABOVE_OUTPUT_TOKENS
                 ? client.messages.stream(params, { signal: ctx.signal }).finalMessage()
-                : client.messages.create(params, { signal: ctx.signal }),
+                : client.messages.create(params, { signal: ctx.signal });
+            },
             {
               attempts: MAX_RETRIES + 1,
               minDelayMs: 1000,
               signal: ctx.signal,
-              isRetryable: (err) => isRetryableSdkError(err, sdk),
+              isRetryable: (err) => isRetryableSdkError(err, sdk, answered),
               delayFor: (err) =>
                 parseRetryAfter((err as { headers?: Headers }).headers?.get?.('retry-after')),
               onRetry: ({ attempt, delayMs }) =>
@@ -210,7 +236,7 @@ export function createAnthropicProvider(
             ctx.logger.info('The model does not accept an effort setting. Trying again without it.');
             continue;
           }
-          throw mapSdkError(err, sdk, ctx, baseUrl.host, timeoutMs);
+          throw mapSdkError(err, sdk, ctx, baseUrl.host, timeoutMs, answered);
         }
       }
 

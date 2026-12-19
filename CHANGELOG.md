@@ -11,6 +11,9 @@ All notable changes to MergeStory are listed here, newest first.
   MergeStory never runs that script. A voice installed from the older lockfile is installed again the next
   time a run uses it. On Windows, where the voice is installed by hand, install it again with the steps that
   the run shows.
+- **Fixed:** when the connection to Anthropic breaks while the answer comes in, the error says so and the
+  request is not sent again, because the model may bill it. The cost report counts that call at its estimate,
+  as it does for a timeout. Before, such a call was not counted.
 
 ### Docs
 
