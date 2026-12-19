@@ -1,4 +1,7 @@
 /** The shared request sequence of the paid speech providers, with a made-up service. */
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MergeStoryError } from '../core/errors.ts';
 import type { TtsRequest } from '../core/providers.ts';
@@ -123,38 +126,61 @@ describe('createRemoteSpeechProvider', () => {
     await cleanup();
   });
 
-  it('counts a request that timed out, also when it is tried again, because the service may still bill it', async () => {
+  it('counts a request that timed out and does not send it again, because the service may still bill it', async () => {
     const { ctx, events, cleanup } = await makeTestContext({ secrets: { OPENAI_API_KEY: KEY } });
-    const stalled = (): Promise<Response> =>
-      new Promise((_, reject) => setTimeout(() => reject(new Error('stalled')), 60));
-    // The first try times out and the second one answers: both may be billed.
-    let calls = 0;
-    mock = mockFetch(() => (++calls === 1 ? stalled() : audio()));
-    const retried = createRemoteSpeechProvider(acme().spec, {
-      retry: { attempts: 2, minDelayMs: 1, maxDelayMs: 2 },
+    mock = mockFetch(() => new Promise((_, reject) => setTimeout(() => reject(new Error('stalled')), 60)));
+    const provider = createRemoteSpeechProvider(acme().spec, {
+      retry: { attempts: 3, minDelayMs: 1, maxDelayMs: 2 },
       timeoutMs: 10,
     });
-    await retried.synthesize(request('Hello.'), ctx);
-    expect(ctx.cost.report().records).toMatchObject([
-      { kind: 'tts', characters: 6, estimated: true },
-      { kind: 'tts', characters: 6, estimated: true },
-    ]);
-    mock.restore();
-    // The only try times out: it is counted once, and the line fails.
-    mock = mockFetch(() => stalled());
-    const once = createRemoteSpeechProvider(acme().spec, { retry: FAST, timeoutMs: 10 });
-    await expect(once.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
-    expect(ctx.cost.report().records).toHaveLength(3);
-    mock.restore();
-    // A timed-out try followed by a refused one (HTTP 500): only the timed-out try may be billed.
-    calls = 0;
-    mock = mockFetch(() => (++calls === 1 ? stalled() : new Response('{}', { status: 500 })));
-    await expect(retried.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
-    expect(ctx.cost.report().records).toHaveLength(4);
-    // The warning is said once per run.
-    expect(
-      events.filter((event) => event.message.includes('timed out or its audio could not be read')),
-    ).toHaveLength(1);
+    await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
+    expect(mock.requests).toHaveLength(1);
+    expect(ctx.cost.report().records).toMatchObject([{ kind: 'tts', characters: 6, estimated: true }]);
+    // Each such request is counted, and the warning is said once per run.
+    await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
+    expect(ctx.cost.report().records).toHaveLength(2);
+    expect(events.filter((event) => event.message.includes('may still bill it'))).toHaveLength(1);
+    await cleanup();
+  });
+
+  it('sends a request once and counts it when its connection breaks after the service read it, and tries a refused connection again without counting it', async () => {
+    const { ctx, cleanup } = await makeTestContext({ secrets: { OPENAI_API_KEY: KEY } });
+    let requests = 0;
+    const server = createServer((req) => {
+      requests += 1;
+      req.resume();
+      req.on('end', () => setTimeout(() => req.socket.destroy(), 20));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    const local = acme({
+      call: ({ piece }) => ({ url: `http://127.0.0.1:${port}/say`, headers: {}, body: { text: piece } }),
+    });
+    const provider = createRemoteSpeechProvider(local.spec, {
+      retry: { attempts: 3, minDelayMs: 1, maxDelayMs: 2 },
+    });
+    try {
+      await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
+      expect(requests).toBe(1);
+      expect(ctx.cost.report().records).toMatchObject([{ kind: 'tts', characters: 6, estimated: true }]);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
+    // Nothing listens on the port now, so each connection is refused: fetch reports each one on this channel.
+    let refused = 0;
+    const onConnectError = (message: unknown): void => {
+      const { connectParams } = message as { connectParams?: { port?: unknown } };
+      if (Number(connectParams?.port) === port) refused += 1;
+    };
+    subscribe('undici:client:connectError', onConnectError);
+    try {
+      await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
+    } finally {
+      unsubscribe('undici:client:connectError', onConnectError);
+    }
+    expect(refused).toBe(3);
+    expect(ctx.cost.report().records).toHaveLength(1);
     await cleanup();
   });
 
