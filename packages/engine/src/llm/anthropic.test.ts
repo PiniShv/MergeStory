@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { channel } from 'node:diagnostics_channel';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ConfigInput, Secrets } from '../core/config.ts';
 import { MergeStoryError } from '../core/errors.ts';
 import type { LlmRequest } from '../core/providers.ts';
@@ -215,6 +216,16 @@ describe('Anthropic provider request', () => {
     expect(sdk.state.create).not.toHaveBeenCalled();
     expect(response.json).toEqual({ a: 'x' });
   });
+
+  it('streams when llm.timeoutMs is longer than fetch waits for an answer to start', async () => {
+    const { ctx, provider } = setup({ llm: { timeoutMs: 600_000 } });
+    sdk.state.stream.mockReturnValue({ finalMessage: async () => message() });
+
+    await provider.generateJson(request(), ctx);
+
+    expect(sdk.state.stream).toHaveBeenCalledTimes(1);
+    expect(sdk.state.create).not.toHaveBeenCalled();
+  });
 });
 
 describe('Anthropic provider response', () => {
@@ -364,51 +375,112 @@ describe('Anthropic provider errors', () => {
     }
   });
 
-  it('does not send a timed-out request again, and hints to raise llm.timeoutMs', async () => {
-    const { ctx, provider } = setup();
-    sdk.state.create.mockRejectedValue(new sdk.APIConnectionTimeoutError(undefined, 'Request timed out.'));
-    const timedOut = await failure(provider.generateJson(request(), ctx));
-    expect(timedOut.code).toBe('LLM_FAILED');
-    expect(timedOut.hint).toContain('llm.timeoutMs');
-    expect(timedOut.details).toEqual({ mayBeBilled: true });
-    // The model may still be working on it, and bill it.
-    expect(sdk.state.create).toHaveBeenCalledTimes(1);
-  });
+  describe('on the network', () => {
+    const globalFetch = vi.fn<typeof fetch>();
+    /** A fetch that failed on a connection that was made. */
+    const networkError = (code: string) =>
+      new TypeError('fetch failed', { cause: Object.assign(new Error(code), { code }) });
+    /** A fetch that could not make the connection, as fetch's HTTP client reports it. */
+    const connectFailed = (code: string) => {
+      const error = Object.assign(new Error(code), { code });
+      channel('undici:client:connectError').publish({ error });
+      return new TypeError('fetch failed', { cause: error });
+    };
+    /** One try as the SDK makes it: it sends the request through the client's fetch, then fails with `error`. */
+    const sdkTry = (fetched: Response | Error, error: Error) => async () => {
+      globalFetch.mockImplementationOnce(async () => {
+        if (fetched instanceof Error) throw fetched;
+        return fetched;
+      });
+      const send = sdk.state.constructed.at(-1)!.fetch as typeof fetch;
+      await send('https://api.anthropic.com/v1/messages').catch(() => undefined);
+      throw error;
+    };
+    const connectionError = () => new sdk.APIConnectionError(undefined, 'Connection error.');
+    const timeoutError = () => new sdk.APIConnectionTimeoutError(undefined, 'Request timed out.');
 
-  it('tries a failed connection again, but not one that broke after the answer began', async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('')),
-    );
-    // What the SDK does when the server begins to send its answer.
-    const answer = () =>
-      (sdk.state.constructed.at(-1)!.fetch as typeof fetch)('https://api.anthropic.com/v1/messages');
-    try {
-      const { ctx, provider } = setup();
-      sdk.state.create
-        // The server answers that it is overloaded.
-        .mockImplementationOnce(async () => {
-          await answer();
-          throw new sdk.APIError(529, 'overloaded');
-        })
-        // The next try fails before any answer: it counts on its own, not as answered like the last one.
-        .mockRejectedValueOnce(new sdk.APIConnectionError(undefined, 'Connection error.'))
-        // The answer begins, then the connection drops.
-        .mockImplementationOnce(async () => {
-          await answer();
-          throw new sdk.APIConnectionError(undefined, 'Connection error.');
-        });
-      const pending = failure(provider.generateJson(request(), ctx));
-      await vi.runAllTimersAsync();
-      const error = await pending;
-      expect(error.message).toBe('The connection to api.anthropic.com broke while the model was answering.');
-      expect(error.details).toEqual({ mayBeBilled: true });
-      expect(sdk.state.create).toHaveBeenCalledTimes(3);
-    } finally {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.stubGlobal('fetch', globalFetch);
+    });
+    afterEach(() => {
       vi.unstubAllGlobals();
       vi.useRealTimers();
+      globalFetch.mockReset();
+    });
+
+    async function run(): Promise<MergeStoryError> {
+      const { ctx, provider } = setup();
+      const pending = failure(provider.generateJson(request(), ctx));
+      await vi.runAllTimersAsync();
+      return pending;
     }
+
+    it('does not send a timed-out request again, and hints to raise llm.timeoutMs', async () => {
+      // The SDK's own timer stops the request that the server is working on.
+      sdk.state.create.mockImplementation(sdkTry(new DOMException('aborted', 'AbortError'), timeoutError()));
+      const error = await run();
+      expect(error.message).toBe('The model did not answer within 240 seconds.');
+      expect(error.hint).toContain('llm.timeoutMs');
+      expect(error.details).toEqual({ mayBeBilled: true });
+      // The model may still be working on it, and bill it.
+      expect(sdk.state.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('tries a connect timeout again, as a server it could not reach, which bills nothing', async () => {
+      sdk.state.create.mockImplementation(sdkTry(connectFailed('UND_ERR_CONNECT_TIMEOUT'), timeoutError()));
+      const error = await run();
+      expect(error.message).toBe('Could not reach api.anthropic.com.');
+      expect(error.details).toBeUndefined();
+      expect(sdk.state.create).toHaveBeenCalledTimes(4);
+    });
+
+    it.each([
+      ['closes the connection before it answers', networkError('UND_ERR_SOCKET')],
+      ['breaks the connection while the answer comes in', new Response('')],
+    ])(
+      'does not send a request again when the server %s, and marks it as possibly billed',
+      async (_, fetched) => {
+        sdk.state.create
+          // An overload answer and a connection that cannot be made are tried again.
+          .mockImplementationOnce(sdkTry(new Response(''), new sdk.APIError(529, 'overloaded')))
+          .mockImplementationOnce(sdkTry(connectFailed('ECONNREFUSED'), connectionError()))
+          .mockImplementationOnce(sdkTry(fetched, connectionError()));
+        const error = await run();
+        expect(error.message).toBe('The connection to api.anthropic.com broke after the request was sent.');
+        expect(error.details).toEqual({ mayBeBilled: true });
+        expect(sdk.state.create).toHaveBeenCalledTimes(3);
+      },
+    );
+
+    it('reports a connection that timed out after the request was sent as broken, not as a model timeout', async () => {
+      // The SDK calls it a timeout because its text says "ETIMEDOUT".
+      sdk.state.create.mockImplementation(sdkTry(networkError('ETIMEDOUT'), timeoutError()));
+      const error = await run();
+      expect(error.message).toBe('The connection to api.anthropic.com broke after the request was sent.');
+      expect(error.details).toEqual({ mayBeBilled: true });
+      expect(sdk.state.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts a stream that ends with an error event as possibly billed, and does not send it again', async () => {
+      sdk.state.create.mockImplementation(
+        sdkTry(new Response(''), new sdk.APIError(undefined, 'Overloaded')),
+      );
+      const error = await run();
+      expect(error.message).toBe('Anthropic returned an error: Overloaded');
+      expect(error.details).toEqual({ mayBeBilled: true });
+      expect(sdk.state.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('judges each try on its own, so a failure after an answered try is not counted as billed', async () => {
+      sdk.state.create
+        .mockImplementationOnce(sdkTry(new Response(''), new sdk.APIError(529, 'overloaded')))
+        // The next try fails before it sends anything.
+        .mockRejectedValueOnce(new Error('the request could not be built'));
+      const error = await run();
+      expect(error.details).toBeUndefined();
+      expect(sdk.state.create).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('reports a cancelled run as ABORTED', async () => {

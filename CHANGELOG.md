@@ -6,9 +6,18 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
-- **Fixed:** when the connection to Anthropic breaks while the answer comes in, the error says so and the
-  request is not sent again, because the model may bill it. The cost report counts that call at its estimate,
-  as it does for a timeout. Before, such a call was not counted.
+- **Fixed:** after a network failure, a model request is sent again only when it never reached the server: the
+  connection could not be made, or the request could not be sent in full. When the connection breaks after the
+  request was sent, also while the answer comes in, the request is not sent again, because the provider may
+  bill it. The error says so, and the cost report counts the call at its estimate, as it does for a timeout.
+  Before, such a call was sent again and not counted, except an OpenAI-compatible answer that broke off, which
+  was counted as an answer that is not JSON.
+- **Fixed:** a connection to Anthropic that could not be made within 10 seconds counted as a model timeout. It is
+  now tried again. An Anthropic answer that arrives but cannot be read, or a streamed one that ends with an
+  error, is now counted at its estimate.
+- **Fixed:** with Anthropic, an `llm.timeoutMs` above 300 seconds no longer fails at 300 seconds. Node.js waits
+  at most 300 seconds for an answer to start, so such a call is now streamed, and the limit then covers the wait
+  for the answer to start. The other providers wait 300 seconds at most, and their hint says so.
 
 ### Docs
 
