@@ -330,8 +330,8 @@ of your final bill, and it does not cover storage, CI minutes or your coding age
 - A model call that times out, whose connection breaks after the request was sent, or whose answer cannot be
   read or ends with an error, may still be billed by the provider, so it is not sent again. It is counted at
   its estimate, and a warning says so. That estimate counts against the budget for the rest of the run. A
-  speech request that times out (also when it is tried again), or whose audio cannot be read after the
-  service answered, is counted the same way. A request you cancel is not counted.
+  speech request that times out, whose connection breaks after the request was sent, or whose audio cannot be
+  read after the service answered, is handled the same way. A request you cancel is not counted.
 - A cached answer or clip costs nothing. Local speech (Kokoro, macOS `say`) costs nothing. A model server on
   this machine or on a private network counts as $0 only when no price is known for its model (built in or in
   `pricing`), because MergeStory cannot see what you pay to run it. A warning names the model, once. With a

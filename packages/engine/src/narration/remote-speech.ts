@@ -8,9 +8,9 @@ import type { SecretName } from '../core/config.ts';
 import type { RunContext } from '../core/context.ts';
 import { MergeStoryError, TimedOutError } from '../core/errors.ts';
 import type { TtsProvider, TtsRequest, TtsResult } from '../core/providers.ts';
-import { fetchWithRetry, type RetryOptions } from '../core/retry.ts';
+import { defaultIsRetryable, fetchWithRetry, type RetryOptions } from '../core/retry.ts';
 import type { EgressRecord } from '../core/types.ts';
-import { readBodyLimited } from '../llm/shared.ts';
+import { classifyFetchFailure, readBodyLimited } from '../llm/shared.ts';
 import { splitForSynthesis } from './chunking.ts';
 import { joinPcmS16le } from './convert.ts';
 import { speechRequestError } from './http-errors.ts';
@@ -53,6 +53,11 @@ export interface RemoteSpeechSpec {
   notices?(input: { ctx: RunContext; model: string; request: TtsRequest }): void;
   /** The request for one piece of the text. */
   call(input: { key: string; model: string; voice: string; piece: string; request: TtsRequest }): SpeechCall;
+}
+
+/** A request that timed out, or whose connection broke after it was sent, may have reached the service. */
+function mayHaveReached(err: unknown): boolean {
+  return err instanceof TimedOutError || classifyFetchFailure(err) !== 'unsent';
 }
 
 function keyMissing(keyName: SecretName): MergeStoryError {
@@ -132,15 +137,15 @@ export function createRemoteSpeechProvider(
             estimated: true,
             priceNote: ttsPriceNote(ctx, spec.id, modelName),
           });
-        // A request that timed out, or whose audio could not be read after the service answered, may
-        // still be billed: count it at its estimate, also when it is tried again.
+        // A request that may have reached the service, or whose audio could not be read after the service
+        // answered, may still be billed: it is not sent again, and it is counted at its estimate.
         const recordMayBeBilled = (): void => {
           record();
           if (ctx.firstTime('speech-may-be-billed')) {
             ctx.progress({
               stage: 'narrate',
               status: 'warn',
-              message: `A ${spec.service} speech request timed out or its audio could not be read. The service may still bill it, so it is counted at its estimate.`,
+              message: `A speech request to ${spec.service} timed out, its connection broke after it was sent, or its audio could not be read. The service may still bill it, so it is counted at its estimate.`,
             });
           }
         };
@@ -154,15 +159,13 @@ export function createRemoteSpeechProvider(
               signal: ctx.signal,
               timeoutMs: options.timeoutMs ?? 120_000,
               ...options.retry,
-              onRetry: ({ error }) => {
-                if (error instanceof TimedOutError) recordMayBeBilled();
-              },
+              isRetryable: (err) => !mayHaveReached(err) && defaultIsRetryable(err),
             },
           );
           answered = true;
           bytes = await readBodyLimited(response, MAX_AUDIO_BYTES, 'TTS_FAILED', spec.host);
         } catch (err) {
-          if (!ctx.signal.aborted && (answered || err instanceof TimedOutError)) recordMayBeBilled();
+          if (!ctx.signal.aborted && (answered || mayHaveReached(err))) recordMayBeBilled();
           throw speechRequestError(err, { service: spec.service, keyName: spec.keyName, ctx });
         }
         record();
