@@ -4,6 +4,12 @@ All notable changes to MergeStory are listed here, newest first.
 
 ## Unreleased
 
+### Engine
+
+- **Fixed:** when the connection to Anthropic breaks while the answer comes in, the error says so and the
+  request is not sent again, because the model may bill it. The cost report counts that call at its estimate,
+  as it does for a timeout. Before, such a call was not counted.
+
 ### Docs
 
 - **Changed:** the website and the README say that a larger change opens with a map, and that a region of a
