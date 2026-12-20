@@ -136,10 +136,29 @@ describe('createRemoteSpeechProvider', () => {
     await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
     expect(mock.requests).toHaveLength(1);
     expect(ctx.cost.report().records).toMatchObject([{ kind: 'tts', characters: 6, estimated: true }]);
-    // Each such request is counted, and the warning is said once per run.
+    // Each such request is counted, and the warning, which gives the estimate, is said once per run.
     await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
     expect(ctx.cost.report().records).toHaveLength(2);
-    expect(events.filter((event) => event.message.includes('may still bill it'))).toHaveLength(1);
+    const warnings = events.filter((event) => event.message.includes('may still bill it'));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.message).toMatch(/counted at its estimate \(\$\d+\.\d{4}\)\.$/);
+    await cleanup();
+  });
+
+  it('tries a request again after an answer worth another try and counts only the answered one, but sends a rejected key once', async () => {
+    const { ctx, cleanup } = await makeTestContext({ secrets: { OPENAI_API_KEY: KEY } });
+    const provider = createRemoteSpeechProvider(acme().spec, {
+      retry: { attempts: 3, minDelayMs: 1, maxDelayMs: 2 },
+    });
+    let calls = 0;
+    mock = mockFetch(() => (++calls === 1 ? new Response('{}', { status: 503 }) : audio()));
+    await provider.synthesize(request('Hello.'), ctx);
+    expect(mock.requests).toHaveLength(2);
+    expect(ctx.cost.report().records).toHaveLength(1);
+    mock.restore();
+    mock = mockFetch(() => new Response('{"error":"bad key"}', { status: 401 }));
+    await expect(provider.synthesize(request('Hello.'), ctx)).rejects.toMatchObject({ code: 'TTS_FAILED' });
+    expect(mock.requests).toHaveLength(1);
     await cleanup();
   });
 

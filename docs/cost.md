@@ -143,7 +143,7 @@ the highest listed rate ($10 per million input tokens and $50 per million output
 as cheap. A model on a server on this machine or your network counts as $0 only when no price is known for it,
 built in or in `pricing`, and the run then warns once that the budget does not cover it. A model call or a
 speech request that times out, whose connection breaks after the request was sent, or whose answer cannot be
-read, may still be billed, so it is not sent again and it is counted at its estimate. See
+read, may still be billed, so it is not sent again, and a warning gives its estimate. See
 [Budget](configuration.md#budget) for every rule.
 
 The budget is per run, not per day or month. It is a safeguard, not a guarantee of your final bill. It uses

@@ -127,13 +127,14 @@ export function createRemoteSpeechProvider(
         ctx.egress.record(spec.host, 'speech synthesis', Buffer.byteLength(piece, 'utf8'), [
           'narration-text',
         ]);
+        const estimate = ttsCostUsd(ctx, spec.id, modelName, piece.length);
         const record = (): void =>
           ctx.cost.record({
             provider: spec.id,
             kind: 'tts',
             model: modelName,
             characters: piece.length,
-            costUsd: ttsCostUsd(ctx, spec.id, modelName, piece.length),
+            costUsd: estimate,
             estimated: true,
             priceNote: ttsPriceNote(ctx, spec.id, modelName),
           });
@@ -145,7 +146,7 @@ export function createRemoteSpeechProvider(
             ctx.progress({
               stage: 'narrate',
               status: 'warn',
-              message: `A speech request to ${spec.service} timed out, its connection broke after it was sent, or its audio could not be read. The service may still bill it, so it is counted at its estimate.`,
+              message: `A speech request to ${spec.service} timed out, its connection broke after it was sent, or its audio could not be read. The service may still bill it, so it is counted at its estimate ($${estimate.toFixed(4)}).`,
             });
           }
         };
