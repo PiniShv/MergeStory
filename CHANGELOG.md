@@ -2,6 +2,16 @@
 
 All notable changes to MergeStory are listed here, newest first.
 
+## Unreleased
+
+### Engine
+
+- **Fixed:** when the connection of a paid speech request (OpenAI or ElevenLabs) breaks after the request was
+  sent, the request is not sent again, because the service may bill it. A warning says so and gives its
+  estimate, and the run stops. A speech request that times out is not sent again either. Before, both were
+  tried up to three more times, and a broken connection was not counted. A connection that could not be made
+  is still tried again.
+
 ## 1.10.1
 
 ### Skill and plugin
