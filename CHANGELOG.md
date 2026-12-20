@@ -6,6 +6,20 @@ All notable changes to MergeStory are listed here, newest first.
 
 ### Engine
 
+- **Fixed:** when the connection of a paid speech request (OpenAI or ElevenLabs) breaks after the request was
+  sent, the request is not sent again, because the service may bill it. The cost report counts it at its
+  estimate, and a warning says so. A speech request that times out is not sent again either. Before, both were
+  tried up to three more times, and a broken connection was not counted. A connection that could not be made
+  is still tried again.
+
+## 1.10.1
+
+### Skill and plugin
+
+- The skill installs `mergestory@1.10.1`. It still asks for 1.5.0 or newer.
+
+### Engine
+
 - **Security:** the Kokoro voice now installs the archive library `tar` 8.1.9 instead of 7.5.22, which has
   known security problems. Speech never uses `tar`: only an install script of the ONNX runtime needs it, and
   MergeStory never runs that script. A voice installed from the older lockfile is installed again the next
@@ -16,11 +30,6 @@ All notable changes to MergeStory are listed here, newest first.
   report counts the call at its estimate, as it does for a timeout. A connection that could not be made is
   still tried again. Before, such a call was sent again and not counted, except an OpenAI-compatible answer
   that broke off, which was counted as an answer that is not JSON.
-- **Fixed:** when the connection of a paid speech request (OpenAI or ElevenLabs) breaks after the request was
-  sent, the request is not sent again, because the service may bill it. The cost report counts it at its
-  estimate, and a warning says so. A speech request that times out is not sent again either. Before, both were
-  tried up to three more times, and a broken connection was not counted. A connection that could not be made
-  is still tried again.
 - **Fixed:** a connection to Anthropic that could not be made within 10 seconds counted as a model timeout. It is
   now tried again. An Anthropic answer that arrives but cannot be read, or a streamed one that ends with an
   error, is now counted at its estimate.
